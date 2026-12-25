@@ -1,0 +1,9 @@
+@import("../../default/dark/colors.mapcss");
+@import("../../outdoors/dark/colors.mapcss");
+
+@import("../include/main.mapcss");
+@import("../../default/dark/label_halos.mapcss");
+@import("../../default/dark/trails.mapcss");
+@import("../../default/dark/trees.mapcss");
+
+@import("../../default/dark/drape_colors.mapcss");

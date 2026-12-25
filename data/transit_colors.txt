@@ -1,0 +1,214 @@
+{
+  "colors": {
+    "default": {
+      "clear": "231F20",
+      "night": "7C7778",
+      "text": "231F20",
+      "text_night": "CFCFCF"
+    },
+    "gray": {
+      "clear": "A4A4A6",
+      "night": "A4A4A6",
+      "text": "231F20",
+      "text_night": "CFCFCF"
+    },
+    "brown_dark": {
+      "clear": "664433",
+      "night": "95705D",
+      "text": "3E2723",
+      "text_night": "CFCFCF"    
+    },
+    "brown": {
+      "clear": "9C491F",
+      "night": "B56038",
+      "text": "3E2723",
+      "text_night": "CFCFCF"
+    },
+    "brown_light": {
+      "clear": "B39B8F",
+      "night": "B39B8F",
+      "text": "3E2723",
+      "text_night": "CFCFCF"
+    },
+    "red_dark": {
+      "clear": "7A1212",
+      "night": "C0564D",
+      "text": "7A1212",
+      "text_night": "CFCFCF"
+    },
+    "red": {
+      "clear": "FA1E38",
+      "night": "FA1E38",
+      "text": "7A1212",
+      "text_night": "CFCFCF"
+    },
+    "red_light": {
+      "clear": "E57373",
+      "night": "E57373",
+      "text": "7A1212",
+      "text_night": "CFCFCF"
+    },
+    "orange": {
+      "clear": "FF5722",
+      "night": "FF5722",
+      "text": "E65100",
+      "text_night": "CFCFCF"
+    },
+    "orange_light": {
+      "clear": "FF8A65",
+      "night": "FF8A65",
+      "text": "E65100",
+      "text_night": "CFCFCF"
+    },
+    "amber_dark": {
+      "clear": "EF6C00",
+      "night": "EF6C00",
+      "text": "FF6F00",
+      "text_night": "CFCFCF"
+    },
+    "amber": {
+      "clear": "FF9800",
+      "night": "FF9800",
+      "text": "FF6F00",
+      "text_night": "CFCFCF"
+    },
+    "yellow_dark": {
+      "clear": "CC953D",
+      "night": "CC953D",
+      "text": "F57F17",
+      "text_night": "CFCFCF"
+    },
+    "yellow": {
+      "clear": "FFCC09",
+      "night": "FFCC09",
+      "text": "F57F17",
+      "text_night": "CFCFCF"
+    },
+    "lime_dark": {
+      "clear": "827717",
+      "night": "847A1B",
+      "text": "827717",
+      "text_night": "CFCFCF"
+    },
+    "lime": {
+      "clear": "33C73B",
+      "night": "33C73B",
+      "text": "827717",
+      "text_night": "CFCFCF"
+    },
+    "lime_light": {
+      "clear": "B2D636",
+      "night": "B2D636",
+      "text": "827717",
+      "text_night": "CFCFCF"
+    },
+    "green_dark": {
+      "clear": "1B5E20",
+      "night": "458646",
+      "text": "1B5E20",
+      "text_night": "CFCFCF"
+    },
+    "green": {
+      "clear": "009A2C",
+      "night": "009A2C",
+      "text": "1B5E20",
+      "text_night": "CFCFCF"
+    },
+    "green_light": {
+      "clear": "81C784",
+      "night": "81C784",
+      "text": "1B5E20",
+      "text_night": "CFCFCF"
+    },
+    "teal_dark": {
+      "clear": "00695C",
+      "night": "2E8577",
+      "text": "004D40",
+      "text_night": "CFCFCF"
+    },
+    "teal": {
+      "clear": "00BFA5",
+      "night": "00BFA5",
+      "text": "004D40",
+      "text_night": "CFCFCF"
+    },
+    "teal_light": {
+      "clear": "80CBC4",
+      "night": "80CBC4",
+      "text": "004D40",
+      "text_night": "CFCFCF"
+    },
+    "blue_dark": {
+      "clear": "02729C",
+      "night": "1F80AA",
+      "text": "01579B",
+      "text_night": "CFCFCF"
+    },
+    "blue": {
+      "clear": "03A9F4",
+      "night": "03A9F4",
+      "text": "01579B",
+      "text_night": "CFCFCF"
+    },
+    "blue_light": {
+      "clear": "B2D8F8",
+      "night": "B2D8F8",
+      "text": "01579B",
+      "text_night": "CFCFCF"
+    },
+    "navy_dark": {
+      "clear": "193380",
+      "night": "5275C8",
+      "text": "1A357D",
+      "text_night": "CFCFCF"
+    },
+    "navy": {
+      "clear": "243BB3",
+      "night": "4B6EE9",
+      "text": "1A357D",
+      "text_night": "CFCFCF"
+    },
+    "navy_light": {
+      "clear": "7A96CC",
+      "night": "7A96CC",
+      "text": "1A357D",
+      "text_night": "CFCFCF"
+    },
+    "purple_dark": {
+      "clear": "52138B",
+      "night": "905DD4",
+      "text": "4A148C",
+      "text_night": "CFCFCF"
+    },
+    "purple": {
+      "clear": "BF00AF",
+      "night": "CC21BB",
+      "text": "4A148C",
+      "text_night": "CFCFCF"
+    },
+    "purple_light": {
+      "clear": "CE93D8",
+      "night": "CE93D8",
+      "text": "4A148C",
+      "text_night": "CFCFCF"
+    },
+    "pink_dark": {
+      "clear": "880E4F",
+      "night": "C34C80",
+      "text": "880E4F",
+      "text_night": "CFCFCF"
+    },
+    "pink": {
+      "clear": "F50057",
+      "night": "F50057",
+      "text": "880E4F",
+      "text_night": "CFCFCF"
+    },
+    "pink_light": {
+      "clear": "F48FB1",
+      "night": "F48FB1",
+      "text": "880E4F",
+      "text_night": "CFCFCF"
+    }
+  }
+}

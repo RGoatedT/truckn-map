@@ -1,0 +1,194 @@
+name: Build Truckn Map APK
+
+on:
+  push:
+    branches:
+      - main
+      - custom-fork
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+  SKIP_MAP_DOWNLOAD: true
+
+jobs:
+  lint:
+    name: Android Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Parallel submodules checkout
+        shell: bash
+        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+
+      - name: Install Python venv
+        shell: bash
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y python3-venv
+
+      - name: Configure repository
+        shell: bash
+        run: ./configure.sh
+
+      - name: Lint
+        shell: bash
+        working-directory: android
+        run: ./gradlew -Pandroidauto=true lint 2>&1 | tee ../lint.log; exit ${PIPESTATUS[0]}
+
+      - name: Upload lint failure log
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f lint.log ]; then
+            {
+              echo "### Key Lint Errors"
+              grep -nE "error:|Error:|FAILED|What went wrong|Exception|Caused by:" lint.log | tail -n 60 || true
+              echo ""
+              echo "### Last 100 Lines"
+              tail -n 100 lint.log
+            } > lint-fail.log
+          else
+            echo "Lint failed before gradle ran" > lint-fail.log
+          fi
+          NOTES=$(printf '```\n%s\n```' "$(tail -c 60000 lint-fail.log)")
+          if gh release view custom-logs >/dev/null 2>&1; then
+            gh release upload custom-logs lint-fail.log --clobber
+            gh release edit custom-logs --notes "$NOTES" --target "${{ github.sha }}"
+          else
+            gh release create custom-logs lint-fail.log --title "Custom Build Logs" --notes "$NOTES" --prerelease --target "${{ github.sha }}"
+          fi
+
+  build-apk:
+    name: Build Custom arm64 APK
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-arm64-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Install build tools and dependencies
+        shell: bash
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build \
+          qt6-base-dev \
+          qt6-declarative-dev \
+          qt6-positioning-dev \
+          libqt6svg6-dev \
+          optipng \
+          libfreetype-dev \
+          libharfbuzz-dev \
+          libxrandr-dev \
+          libxinerama-dev \
+          libxcursor-dev \
+          libxi-dev \
+          python3-pip \
+          zlib1g-dev
+          pip install "protobuf<3.21" --break-system-packages
+
+      - name: Checkout sources
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+
+      - name: Parallel submodules checkout
+        shell: bash
+        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.workflow }}-FdroidRelease-arm64
+
+      - name: Compile FdroidRelease (arm64)
+        shell: bash
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          cmake --version
+          ninja --version
+          ./gradlew -Parm64 assembleFdroidRelease 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
+
+      - name: Upload build failure log
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f build.log ]; then
+            {
+              echo "### Key Errors"
+              grep -nE "error:|FAILED|What went wrong|Exception|Caused by:" build.log | tail -n 60 || true
+              echo ""
+              echo "### Last 100 Lines"
+              tail -n 100 build.log
+            } > build-fail.log
+          else
+            echo "Build failed before gradle ran" > build-fail.log
+          fi
+          NOTES=$(printf '```\n%s\n```' "$(tail -c 60000 build-fail.log)")
+          if gh release view custom-logs >/dev/null 2>&1; then
+            gh release upload custom-logs build-fail.log --clobber
+            gh release edit custom-logs --notes "$NOTES" --target "${{ github.sha }}"
+          else
+            gh release create custom-logs build-fail.log --title "Custom Build Logs" --notes "$NOTES" --prerelease --target "${{ github.sha }}"
+          fi
+
+      - name: Locate built APK
+        id: apk
+        shell: bash
+        run: |
+          APK_PATH=$(find android/app/build/outputs/apk -name '*.apk' -type f | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: No APK found under android/app/build/outputs/apk" >&2
+            exit 1
+          fi
+          echo "Found APK: $APK_PATH"
+          ls -lh "$APK_PATH"
+          cp "$APK_PATH" TrucknMap-arm64.apk
+          echo "path=TrucknMap-arm64.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: truckn-map-arm64-apk
+          path: TrucknMap-arm64.apk
+          if-no-files-found: error
+
+      - name: Publish pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="custom-latest"
+          TITLE="Truckn Map (Latest Release Build)"
+          NOTES=$(cat <<EOF
+          Private stripped/minified arm64 release build (\`app.comaps.custom.fdroid\`) from branch \`${{ github.ref_name }}\` (commit \`${{ github.sha }}\`).
+
+          ### Included Features
+          - **Navy blue app theme & launcher icon** (light and dark modes)
+          - **Semi Truck / Work Mode** (one-tap truck button + Settings): avoids Interstates/motorways (>80,000 lb) and caps speed/ETA at 60 mph
+          - **Quick Home route button** on the home screen (stored locally on device)
+          - **Offline alternative routes** (up to 3 local routes in route preview)
+          - **Opt-in Mode 1 TomTom Live Traffic** (off by default, BYOK, coarse 0.05° bounding box)
+          - **Opt-in USGS The National Map Satellite layer** (off by default, free US imagery up to zoom 16, local 150 MB SQLite tile cache, hybrid opacity setting)
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" TrucknMap-arm64.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease --target "${{ github.sha }}"
+          else
+            gh release create "$TAG" TrucknMap-arm64.apk --title "$TITLE" --notes "$NOTES" --prerelease --target "${{ github.sha }}"
+          fi

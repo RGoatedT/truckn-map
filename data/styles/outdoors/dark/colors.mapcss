@@ -1,0 +1,22 @@
+/*
+ * Keep here changes of the base map style files only
+ * (see style.mapcss for exact processing order).
+ */
+
+@cycleway: #6166EA;
+
+@pedestrian: #7A7A7A;
+@footway: #7A7A7A;
+
+@construction: #727269;
+
+@railway: #55544A;
+@railway_dark: #5C5B51;
+@railway_dash: #121212;
+
+@motorway1_border: #64492F;
+@trunk1_border: #634A2C;
+@primary1_border: #5F4C2C;
+@primary2_border: #5D4D2F;
+@secondary0_border: #5B4E2E;
+@secondary1_border: #5A4E31;

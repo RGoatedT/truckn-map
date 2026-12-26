@@ -4,9 +4,12 @@ import static app.organicmaps.leftbutton.LeftButtonsHolder.DISABLE_BUTTON_CODE;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ObjectAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.location.Location;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
@@ -14,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
@@ -25,6 +29,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.MwmActivity;
+import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.leftbutton.LeftButton;
 import app.organicmaps.leftbutton.LeftToggleButton;
@@ -33,16 +38,17 @@ import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.downloader.UpdateInfo;
 import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.maplayer.isolines.IsolinesManager;
-import app.organicmaps.sdk.maplayer.satellite.SatelliteManager;
 import app.organicmaps.sdk.maplayer.subway.SubwayManager;
 import app.organicmaps.sdk.maplayer.traffic.TrafficManager;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.util.HomeLocationStore;
+import app.organicmaps.util.OpenMeteoWeatherClient;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.WindowInsetUtils;
 import app.organicmaps.util.WorkModeManager;
+import java.util.Locale;
 import app.organicmaps.widget.menu.MyPositionButton;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.badge.BadgeDrawable;
@@ -78,7 +84,16 @@ public class MapButtonsController extends Fragment
   private ColorStateList mWorkTruckDefaultBgTint;
   @Nullable
   private ColorStateList mWorkTruckDefaultIconTint;
-  private final WorkModeManager.StateListener mWorkModeListener = enabled -> updateWorkTruckButton();
+  @Nullable
+  private TextView mWeatherChip;
+  @Nullable
+  private TextView mCoordsChip;
+  @Nullable
+  private Location mLastLocation;
+  private final WorkModeManager.StateListener mWorkModeListener = enabled -> {
+    updateWorkTruckButton();
+    updateHudWidgets();
+  };
   @Nullable
   FloatingActionButton mTrackRecordingStatusButton;
 
@@ -184,13 +199,56 @@ public class MapButtonsController extends Fragment
       mWorkTruckDefaultIconTint = mWorkTruckButton.getImageTintList();
       mWorkTruckButton.setOnClickListener(view -> mMapButtonClickListener.onMapButtonClick(MapButtons.workTruck));
       mWorkTruckButton.setOnLongClickListener(view -> {
-        WorkModeManager.showInfoDialog(requireContext(), this::updateWorkTruckButton);
+        final Context ctx = getContext();
+        if (ctx == null)
+          return true;
+        final boolean semiOn = WorkModeManager.toggle(ctx);
+        Toast.makeText(ctx, semiOn ? R.string.work_mode_on_toast : R.string.work_mode_off_toast, Toast.LENGTH_SHORT)
+            .show();
+        if (RoutingController.get().isPlanning() || RoutingController.get().isNavigating())
+          RoutingController.get().rebuildLastRoute();
         return true;
       });
-      mWorkTruckButton.setVisibility(View.VISIBLE);
       mButtonsMap.put(MapButtons.workTruck, mWorkTruckButton);
       updateWorkTruckButton();
     }
+    mWeatherChip = mFrame.findViewById(R.id.truckn_weather_chip);
+    if (mWeatherChip != null)
+    {
+      mWeatherChip.setOnClickListener(view -> {
+        final Context ctx = getContext();
+        if (ctx == null)
+          return;
+        final Location loc = getBestLocation(ctx);
+        if (loc == null)
+        {
+          Toast.makeText(ctx, R.string.weather_location_needed, Toast.LENGTH_SHORT).show();
+          return;
+        }
+        OpenMeteoWeatherClient.showForecastDialog(ctx, loc.getLatitude(), loc.getLongitude(),
+                                                    data -> updateWeatherChipText(data));
+      });
+    }
+    mCoordsChip = mFrame.findViewById(R.id.truckn_coords_chip);
+    if (mCoordsChip != null)
+    {
+      mCoordsChip.setOnClickListener(view -> {
+        final Context ctx = getContext();
+        if (ctx == null)
+          return;
+        final Location loc = getBestLocation(ctx);
+        if (loc == null)
+          return;
+        final String text = String.format(Locale.US, "%.5f, %.5f", loc.getLatitude(), loc.getLongitude());
+        final ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null)
+        {
+          cm.setPrimaryClip(ClipData.newPlainText(ctx.getString(R.string.coords_clipboard_label), text));
+          Toast.makeText(ctx, R.string.coords_copied_toast, Toast.LENGTH_SHORT).show();
+        }
+      });
+    }
+    updateHudWidgets();
     mMapButtonsViewModel.setTopButtonsMarginTop(-1);
     mTrackRecordingStatusButton = mFrame.findViewById(R.id.track_recording_status);
     if (mTrackRecordingStatusButton != null)
@@ -300,9 +358,20 @@ public class MapButtonsController extends Fragment
         UiUtils.showIf(show && !isInNavigationMode(), mToggleMapLayerButton);
       break;
     case quickHome:
-    case workTruck:
-      UiUtils.showIf(show && !isInNavigationMode(), buttonView);
+    {
+      final Context ctx = getContext();
+      final boolean prefShow = ctx == null || WorkModeManager.getWidgetEnabled(ctx, WorkModeManager.WIDGET_QUICK_HOME);
+      UiUtils.showIf(show && !isInNavigationMode() && prefShow, buttonView);
       break;
+    }
+    case workTruck:
+    {
+      final Context ctx = getContext();
+      final boolean prefShow =
+          ctx == null || WorkModeManager.getWidgetEnabled(ctx, WorkModeManager.WIDGET_PROFILE_BTN);
+      UiUtils.showIf(show && !isInNavigationMode() && prefShow, buttonView);
+      break;
+    }
     case myPosition:
       if (mNavMyPosition != null)
         mNavMyPosition.showButton(show);
@@ -396,11 +465,8 @@ public class MapButtonsController extends Fragment
   {
     if (mToggleMapLayerButton == null)
       return;
-    final Context ctx = getContext();
-    final boolean satelliteEnabled = ctx != null && SatelliteManager.isEnabled(ctx);
     final boolean buttonSelected = TrafficManager.INSTANCE.isEnabled() || IsolinesManager.isEnabled()
-                                || SubwayManager.isEnabled() || Framework.nativeIsOutdoorsLayerEnabled()
-                                || satelliteEnabled;
+                                || SubwayManager.isEnabled() || Framework.nativeIsOutdoorsLayerEnabled();
     mToggleMapLayerButton.setHasActiveLayers(buttonSelected);
   }
 
@@ -411,19 +477,96 @@ public class MapButtonsController extends Fragment
     final Context ctx = getContext();
     if (ctx == null)
       return;
-    final boolean enabled = WorkModeManager.isEnabled(ctx);
-    if (enabled)
+    final String profile = WorkModeManager.getActiveProfile(ctx);
+    mWorkTruckButton.setImageResource(WorkModeManager.getProfileIconRes(profile));
+    if (WorkModeManager.PROFILE_SEMI_LOADED.equals(profile))
     {
       int bg = ThemeUtils.getColor(ctx, androidx.appcompat.R.attr.colorPrimary);
       int fg = ThemeUtils.getColor(ctx, com.google.android.material.R.attr.colorOnPrimary);
       mWorkTruckButton.setBackgroundTintList(ColorStateList.valueOf(bg));
       mWorkTruckButton.setImageTintList(ColorStateList.valueOf(fg));
     }
+    else if (WorkModeManager.PROFILE_SEMI_EMPTY.equals(profile))
+    {
+      // Light navy pill so Empty (<80k) is immediately distinct from Loaded (>80k) and Car.
+      mWorkTruckButton.setBackgroundTintList(ColorStateList.valueOf(0xFFD4E2F6));
+      mWorkTruckButton.setImageTintList(ColorStateList.valueOf(0xFF1B3B6F));
+    }
     else
     {
       mWorkTruckButton.setBackgroundTintList(mWorkTruckDefaultBgTint);
       mWorkTruckButton.setImageTintList(mWorkTruckDefaultIconTint);
     }
+    final boolean showHome = !isInNavigationMode()
+                             && WorkModeManager.getWidgetEnabled(ctx, WorkModeManager.WIDGET_QUICK_HOME);
+    final boolean showProfile = !isInNavigationMode()
+                                && WorkModeManager.getWidgetEnabled(ctx, WorkModeManager.WIDGET_PROFILE_BTN);
+    final View homeBtn = mButtonsMap.get(MapButtons.quickHome);
+    if (homeBtn != null)
+      UiUtils.showIf(showHome, homeBtn);
+    UiUtils.showIf(showProfile, mWorkTruckButton);
+  }
+
+  public void updateLocation(@NonNull Location location)
+  {
+    mLastLocation = location;
+    updateHudWidgets();
+  }
+
+  public void updateHudWidgets()
+  {
+    final Context ctx = getContext();
+    if (ctx == null)
+      return;
+    final Location loc = getBestLocation(ctx);
+    final boolean showWeather = !isInNavigationMode()
+                                && WorkModeManager.getWidgetEnabled(ctx, WorkModeManager.WIDGET_WEATHER);
+    final boolean showCoords = !isInNavigationMode()
+                               && WorkModeManager.getWidgetEnabled(ctx, WorkModeManager.WIDGET_COORDS);
+
+    if (mWeatherChip != null)
+    {
+      UiUtils.showIf(showWeather, mWeatherChip);
+      if (showWeather)
+      {
+        final OpenMeteoWeatherClient.WeatherData cached = OpenMeteoWeatherClient.getCached();
+        if (cached != null)
+          mWeatherChip.setText(cached.formatChip());
+        else
+          mWeatherChip.setText(R.string.weather_chip_placeholder);
+        if (loc != null)
+          OpenMeteoWeatherClient.fetchIfNeeded(loc.getLatitude(), loc.getLongitude(), false,
+                                               this::updateWeatherChipText);
+      }
+    }
+
+    if (mCoordsChip != null)
+    {
+      UiUtils.showIf(showCoords, mCoordsChip);
+      if (showCoords)
+      {
+        if (loc != null)
+          mCoordsChip.setText(String.format(Locale.US, "%.5f, %.5f", loc.getLatitude(), loc.getLongitude()));
+        else
+          mCoordsChip.setText(R.string.coords_chip_placeholder);
+      }
+    }
+  }
+
+  private void updateWeatherChipText(@Nullable OpenMeteoWeatherClient.WeatherData data)
+  {
+    if (mWeatherChip == null || !isAdded())
+      return;
+    if (data != null)
+      mWeatherChip.setText(data.formatChip());
+  }
+
+  @Nullable
+  private Location getBestLocation(@NonNull Context ctx)
+  {
+    if (mLastLocation != null)
+      return mLastLocation;
+    return MwmApplication.from(ctx).getLocationHelper().getSavedLocation();
   }
 
   private boolean isBehindPlacePage(View v)
@@ -545,6 +688,7 @@ public class MapButtonsController extends Fragment
     updateMenuBadge();
     updateLayerButton();
     updateWorkTruckButton();
+    updateHudWidgets();
     WorkModeManager.addListener(mWorkModeListener);
     final WindowInsetUtils.PaddingInsetsListener insetsListener =
         new WindowInsetUtils.PaddingInsetsListener.Builder()

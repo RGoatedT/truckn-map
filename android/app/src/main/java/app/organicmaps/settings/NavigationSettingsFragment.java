@@ -1,4 +1,5 @@
 package app.organicmaps.settings;
+
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -10,10 +11,8 @@ import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.TwoStatePreference;
 import app.organicmaps.R;
-import app.organicmaps.maplayer.satellite.UsgsTileProvider;
 import app.organicmaps.routing.traffic.TomTomTrafficPrefs;
 import app.organicmaps.sdk.Framework;
-import app.organicmaps.sdk.maplayer.satellite.SatelliteManager;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.settings.UnitLocale;
@@ -36,14 +35,14 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
   {
     super.onViewCreated(view, savedInstanceState);
 
-    initWorkModeCallback();
+    initDrivingProfileCallback();
+    initConfigureScreenCallbacks();
     initMeasureUnitsPrefsCallbacks();
     initPerspectivePrefsCallbacks();
     initAutoZoomPrefsCallbacks();
     initAndroidAutoSupportPrefsCallback();
     initAutoRerouteCallback();
     initTomTomTrafficCallbacks();
-    initSatelliteCallbacks();
   }
 
   @Override
@@ -51,11 +50,11 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
   {
     super.onResume();
     updateQuickHomePrefsSummary();
-    updateWorkModePrefsState();
+    updateDrivingProfileState();
+    updateConfigureScreenState();
     updateVoiceInstructionsPrefsSummary();
     updateRoutingSettingsPrefsSummary();
     updateTomTomTrafficPrefsSummary();
-    updateSatelliteCacheSummary();
   }
 
   @Override
@@ -72,15 +71,6 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
     else if (key.equals(getString(R.string.pref_tomtom_api_key)))
     {
       TomTomTrafficPrefs.showApiKeyDialog(requireContext(), this::updateTomTomTrafficPrefsSummary);
-    }
-    else if (key.equals(getString(R.string.pref_satellite_clear_cache)))
-    {
-      UsgsTileProvider.getInstance(requireContext()).clearAllCachesAsync(() -> {
-        if (!isAdded())
-          return;
-        Toast.makeText(requireContext(), R.string.pref_satellite_cache_cleared, Toast.LENGTH_SHORT).show();
-        updateSatelliteCacheSummary();
-      });
     }
     else if (key.equals(getString(R.string.pref_tts_screen)))
     {
@@ -101,25 +91,61 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
     pref.setSummary(HomeLocationStore.getSummary(requireContext()));
   }
 
-  private void initWorkModeCallback()
+  private void initDrivingProfileCallback()
   {
-    final TwoStatePreference pref = getPreference(getString(R.string.pref_work_mode));
-    pref.setChecked(WorkModeManager.isEnabled(requireContext()));
+    final ListPreference pref = getPreference(getString(R.string.pref_driving_profile));
+    pref.setValue(WorkModeManager.getActiveProfile(requireContext()));
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
-      boolean enable = Boolean.TRUE.equals(newValue);
-      WorkModeManager.setEnabled(requireContext(), enable);
-      Toast.makeText(requireContext(), enable ? R.string.work_mode_on_toast : R.string.work_mode_off_toast,
+      final String profile = (String) newValue;
+      WorkModeManager.setProfile(requireContext(), profile);
+      Toast.makeText(requireContext(),
+                     getString(R.string.profile_switched_toast,
+                               getString(WorkModeManager.getProfileTitleRes(profile))),
                      Toast.LENGTH_SHORT)
           .show();
+      updateConfigureScreenState();
       updateRoutingSettingsPrefsSummary();
       return true;
     });
   }
 
-  private void updateWorkModePrefsState()
+  private void updateDrivingProfileState()
   {
-    final TwoStatePreference pref = getPreference(getString(R.string.pref_work_mode));
-    pref.setChecked(WorkModeManager.isEnabled(requireContext()));
+    final ListPreference pref = getPreference(getString(R.string.pref_driving_profile));
+    pref.setValue(WorkModeManager.getActiveProfile(requireContext()));
+  }
+
+  private void initConfigureScreenCallbacks()
+  {
+    bindWidgetSwitch(R.string.pref_screen_weather, WorkModeManager.WIDGET_WEATHER);
+    bindWidgetSwitch(R.string.pref_screen_coords, WorkModeManager.WIDGET_COORDS);
+    bindWidgetSwitch(R.string.pref_screen_quick_home, WorkModeManager.WIDGET_QUICK_HOME);
+    bindWidgetSwitch(R.string.pref_screen_profile_btn, WorkModeManager.WIDGET_PROFILE_BTN);
+    bindWidgetSwitch(R.string.pref_screen_keep_on, WorkModeManager.WIDGET_KEEP_SCREEN_ON);
+  }
+
+  private void bindWidgetSwitch(int keyResId, @NonNull String widgetKey)
+  {
+    final TwoStatePreference pref = getPreference(getString(keyResId));
+    pref.setChecked(WorkModeManager.getWidgetEnabled(requireContext(), widgetKey));
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      WorkModeManager.setWidgetEnabled(requireContext(), widgetKey, Boolean.TRUE.equals(newValue));
+      return true;
+    });
+  }
+
+  private void updateConfigureScreenState()
+  {
+    ((TwoStatePreference) getPreference(getString(R.string.pref_screen_weather)))
+        .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_WEATHER));
+    ((TwoStatePreference) getPreference(getString(R.string.pref_screen_coords)))
+        .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_COORDS));
+    ((TwoStatePreference) getPreference(getString(R.string.pref_screen_quick_home)))
+        .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_QUICK_HOME));
+    ((TwoStatePreference) getPreference(getString(R.string.pref_screen_profile_btn)))
+        .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_PROFILE_BTN));
+    ((TwoStatePreference) getPreference(getString(R.string.pref_screen_keep_on)))
+        .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_KEEP_SCREEN_ON));
   }
 
   private void initTomTomTrafficCallbacks()
@@ -150,47 +176,6 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
     final Preference keyPref = getPreference(getString(R.string.pref_tomtom_api_key));
     keyPref.setSummary(TomTomTrafficPrefs.hasApiKey(requireContext()) ? R.string.pref_tomtom_api_key_configured
                                                                       : R.string.pref_tomtom_api_key_not_set);
-  }
-
-  private void initSatelliteCallbacks()
-  {
-    final ListPreference providerPref = getPreference(getString(R.string.pref_satellite_provider));
-    providerPref.setValue(SatelliteManager.getProvider(requireContext()));
-    providerPref.setOnPreferenceChangeListener((preference, newValue) -> {
-      SatelliteManager.setProvider(requireContext(), (String) newValue);
-      updateSatelliteCacheSummary();
-      return true;
-    });
-
-    final TwoStatePreference labelsPref = getPreference(getString(R.string.pref_satellite_labels));
-    labelsPref.setChecked(SatelliteManager.isLabelsEnabled(requireContext()));
-    labelsPref.setOnPreferenceChangeListener((preference, newValue) -> {
-      SatelliteManager.setLabelsEnabled(requireContext(), Boolean.TRUE.equals(newValue));
-      return true;
-    });
-
-    final ListPreference opacityPref = getPreference(getString(R.string.pref_satellite_opacity));
-    opacityPref.setValue(String.valueOf(SatelliteManager.getOpacityPercent(requireContext())));
-    opacityPref.setOnPreferenceChangeListener((preference, newValue) -> {
-      int percent = Integer.parseInt((String) newValue);
-      SatelliteManager.setOpacityPercent(requireContext(), percent);
-      return true;
-    });
-  }
-
-  private void updateSatelliteCacheSummary()
-  {
-    final Preference clearPref = getPreference(getString(R.string.pref_satellite_clear_cache));
-    final double sizeMb = UsgsTileProvider.getInstance(requireContext()).getCacheSizeBytes() / (1024.0 * 1024.0);
-    final String provider = SatelliteManager.getProvider(requireContext());
-    final String credit;
-    if (SatelliteManager.PROVIDER_ARKANSAS_9IN.equals(provider))
-      credit = getString(R.string.pref_satellite_credit_arkansas);
-    else if (SatelliteManager.PROVIDER_USGS.equals(provider))
-      credit = getString(R.string.pref_satellite_credit_usgs);
-    else
-      credit = getString(R.string.pref_satellite_credit_esri);
-    clearPref.setSummary(getString(R.string.pref_satellite_cache_size, sizeMb, credit));
   }
 
   private void updateVoiceInstructionsPrefsSummary()

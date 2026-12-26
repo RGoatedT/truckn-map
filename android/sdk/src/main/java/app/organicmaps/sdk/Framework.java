@@ -377,9 +377,6 @@ public class Framework
   public static native void nativeSetViewportCenter(double lat, double lon, int zoom);
   public static native void nativeStopLocationFollow();
 
-  @Nullable
-  public static native double[] nativeGetViewportProjection();
-  public static native void nativeSetViewportListener(@Nullable ViewportListener listener);
   public static native void nativeSetMaxCarSpeedMph(double maxMph);
 
   public static native void nativeSetSearchViewport(double lat, double lon, int zoom);

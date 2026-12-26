@@ -107,7 +107,6 @@ static_assert(sizeof(int) >= 4, "Size of jint in less than 4 bytes.");
 namespace
 {
 jobject g_placePageActivationListener = nullptr;
-jobject g_viewportListener = nullptr;
 
 android::AndroidVulkanContextFactory * CastFactory(drape_ptr<dp::GraphicsContextFactory> const & f)
 {
@@ -2046,64 +2045,6 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetShowBookmarkL
 JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeGetShowBookmarkLabels(JNIEnv *, jclass)
 {
   return Framework::GetShowBookmarkLabels();
-}
-
-JNIEXPORT jdoubleArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGetViewportProjection(JNIEnv * env, jclass)
-{
-  if (!g_framework)
-    return nullptr;
-
-  ScreenBase const & screen = frm()->GetCurrentScreen();
-  if (screen.GetWidth() <= 0 || screen.GetHeight() <= 0)
-    return nullptr;
-
-  m2::PointD const p0 = screen.GtoP(m2::PointD(0.0, 0.0));
-  m2::PointD const px = screen.GtoP(m2::PointD(1.0, 0.0));
-  m2::PointD const py = screen.GtoP(m2::PointD(0.0, 1.0));
-  m2::RectD const clip = screen.ClipRect();
-  jdouble data[11] = {
-      p0.x,
-      p0.y,
-      px.x - p0.x,
-      px.y - p0.y,
-      py.x - p0.x,
-      py.y - p0.y,
-      clip.minX(),
-      clip.minY(),
-      clip.maxX(),
-      clip.maxY(),
-      screen.isPerspective() ? 1.0 : 0.0,
-  };
-  jdoubleArray arr = env->NewDoubleArray(11);
-  if (arr == nullptr)
-    return nullptr;
-  env->SetDoubleArrayRegion(arr, 0, 11, data);
-  return arr;
-}
-
-JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetViewportListener(JNIEnv * env, jclass,
-                                                                                    jobject jListener)
-{
-  if (g_viewportListener != nullptr)
-  {
-    if (g_framework)
-      frm()->SetViewportListener({});
-    env->DeleteGlobalRef(g_viewportListener);
-    g_viewportListener = nullptr;
-  }
-
-  if (jListener == nullptr || !g_framework)
-    return;
-
-  g_viewportListener = env->NewGlobalRef(jListener);
-  jmethodID const methodId = jni::GetMethodID(env, g_viewportListener, "onViewportChanged", "()V");
-  frm()->SetViewportListener([methodId](ScreenBase const &) {
-    if (g_viewportListener == nullptr)
-      return;
-    JNIEnv * cbEnv = jni::GetEnv();
-    cbEnv->CallVoidMethod(g_viewportListener, methodId);
-    jni::HandleJavaException(cbEnv);
-  });
 }
 
 JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetMaxCarSpeedMph(JNIEnv *, jclass, jdouble maxMph)

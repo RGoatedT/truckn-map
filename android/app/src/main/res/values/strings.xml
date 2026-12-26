@@ -1125,37 +1125,47 @@
     <string name="traffic_error_offline">Traffic unavailable — using offline routes</string>
     <string name="traffic_route_too_long">Route too long for area traffic check</string>
 
-    <!-- Custom Fork: Opt-in Multi-Provider Satellite Imagery -->
-    <string name="button_layer_satellite">Satellite</string>
-    <string name="pref_satellite_category">Satellite Imagery</string>
-    <string name="pref_satellite_provider" translatable="false">satellite_provider</string>
-    <string name="pref_satellite_provider_title">Satellite imagery source</string>
-    <string name="pref_satellite_provider_esri">Esri World Imagery (Sharp, worldwide)</string>
-    <string name="pref_satellite_provider_arkansas">Arkansas 9-inch (2023) + Esri outside AR</string>
-    <string name="pref_satellite_provider_usgs">USGS Imagery (US only, max zoom 16)</string>
-    <string name="pref_satellite_labels" translatable="false">satellite_labels_enabled</string>
-    <string name="pref_satellite_labels_title">Roads &amp; labels overlay</string>
-    <string name="pref_satellite_labels_summary">Show transparent road lines and place names over satellite (when opacity is 70%+)</string>
-    <string name="pref_satellite_opacity" translatable="false">satellite_opacity_percent</string>
-    <string name="pref_satellite_opacity_title">Satellite overlay opacity</string>
-    <string name="pref_satellite_opacity_full">100% — Full crisp satellite (Recommended)</string>
-    <string name="pref_satellite_opacity_strong">85% — Rich imagery, faint map</string>
-    <string name="pref_satellite_opacity_hybrid">70% — See offline map underneath</string>
-    <string name="pref_satellite_clear_cache" translatable="false">satellite_clear_cache</string>
-    <string name="pref_satellite_clear_cache_title">Clear satellite tile cache</string>
-    <string name="pref_satellite_cache_size">Cached on device: %1$.1f MB • %2$s (off by default)</string>
-    <string name="pref_satellite_credit_esri">Esri, Vantor, Earthstar Geographics</string>
-    <string name="pref_satellite_credit_arkansas">Arkansas GIS Office (2023) / Esri</string>
-    <string name="pref_satellite_credit_usgs">USGS The National Map</string>
-    <string name="pref_satellite_cache_cleared">Satellite tile cache cleared</string>
+    <!-- Custom Fork: Driving Profiles -->
+    <string name="pref_driving_profile" translatable="false">driving_profile</string>
+    <string name="driving_profile_title">Driving Profile</string>
+    <string name="profile_car_title">Personal Car</string>
+    <string name="profile_car_summary">Normal car routing, no speed cap</string>
+    <string name="profile_semi_loaded_title">Semi Truck (Loaded &gt;80k)</string>
+    <string name="profile_semi_loaded_summary">Avoids Interstates, 60 mph cap. Obey bridge weight &amp; height signs.</string>
+    <string name="profile_semi_empty_title">Semi Truck (Empty &lt;80k)</string>
+    <string name="profile_semi_empty_summary">Interstates allowed, 60 mph governor cap</string>
+    <string name="profile_switched_toast">Profile: %1$s</string>
 
-    <!-- Custom Fork: Semi Truck / Work Mode -->
-    <string name="pref_work_mode" translatable="false">work_mode_enabled</string>
-    <string name="work_mode_title">Semi Truck / Work Mode</string>
-    <string name="work_mode_summary">Avoids Interstates/motorways (&gt;80,000 lb) and caps speed/ETA at 60 mph. Always obey posted bridge weight &amp; height signs.</string>
-    <string name="work_mode_on_toast">Work Mode ON — Avoiding highways, 60 mph cap</string>
-    <string name="work_mode_off_toast">Work Mode OFF — Normal car routing</string>
-    <string name="work_mode_turn_on">Turn ON</string>
-    <string name="work_mode_turn_off">Turn OFF</string>
-    <string name="work_mode_dialog_message">Designed for your governed semi (&gt;80,000 lb, 60 mph max):\n\n• Automatically avoids Interstates/motorways so routes prioritize US routes, state highways, and secondary roads.\n• Caps route speed and ETA estimates at 60 mph.\n• Restores your personal highway setting when turned off.\n\nSafety reminder: Offline maps do not contain bridge weight limits, axle limits, or low-clearance signs. Always verify posted signs on unfamiliar roads.</string>
+    <!-- Custom Fork: Semi Truck / Work Mode (legacy button/toasts) -->
+    <string name="work_mode_title">Driving Profile</string>
+    <string name="work_mode_on_toast">Semi Loaded (&gt;80k) — Avoiding highways, 60 mph cap</string>
+    <string name="work_mode_off_toast">Personal Car — Normal routing</string>
+
+    <!-- Custom Fork: Configure Screen (per active profile) -->
+    <string name="pref_configure_screen_category">Configure Screen (this profile)</string>
+    <string name="pref_screen_weather" translatable="false">screen_weather_enabled</string>
+    <string name="pref_screen_weather_title">Weather widget (Open-Meteo)</string>
+    <string name="pref_screen_weather_summary">Shows temp &amp; wind; tap for 12-hr forecast (no key, coords rounded ~7 mi, off by default)</string>
+    <string name="pref_screen_coords" translatable="false">screen_coords_enabled</string>
+    <string name="pref_screen_coords_title">GPS coordinates widget</string>
+    <string name="pref_screen_coords_summary">Shows live lat/lon; tap to copy for rural drop-offs</string>
+    <string name="pref_screen_quick_home" translatable="false">screen_quick_home_enabled</string>
+    <string name="pref_screen_quick_home_title">Show Quick Home button</string>
+    <string name="pref_screen_profile_btn" translatable="false">screen_profile_btn_enabled</string>
+    <string name="pref_screen_profile_btn_title">Show Driving Profile button</string>
+    <string name="pref_screen_keep_on" translatable="false">screen_keep_on_enabled</string>
+    <string name="pref_screen_keep_on_title">Keep screen on</string>
+    <string name="pref_screen_keep_on_summary">Prevent screen sleep while Truckn Map is open in this profile</string>
+
+    <!-- Custom Fork: Weather & Coordinates HUD -->
+    <string name="weather_chip_placeholder">Weather…</string>
+    <string name="weather_dialog_title">Weather Forecast</string>
+    <string name="weather_loading_message">Loading weather data… Tap Refresh if GPS just locked.</string>
+    <string name="weather_refresh">Refresh</string>
+    <string name="weather_next_hours">Next 12 hours:</string>
+    <string name="weather_privacy_note">Source: Open-Meteo (free, no key, coords rounded ~7 mi, memory cache only).</string>
+    <string name="weather_location_needed">Waiting for GPS location to check weather</string>
+    <string name="coords_chip_placeholder">GPS…</string>
+    <string name="coords_clipboard_label">GPS coordinates</string>
+    <string name="coords_copied_toast">Coordinates copied</string>
 </resources>

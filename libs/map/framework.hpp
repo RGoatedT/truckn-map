@@ -208,9 +208,6 @@ protected:
   ScreenBase m_currentModelView;
   m2::RectD m_visibleViewport;
 
-  using TViewportChangedFn = df::DrapeEngine::ModelViewChangedHandler;
-  TViewportChangedFn m_viewportChangedFn;
-
   drape_ptr<df::DrapeEngine> m_drapeEngine;
 
   StorageDownloadingPolicy m_storageDownloadingPolicy;
@@ -682,8 +679,6 @@ public:
   void ShowRect(m2::AnyRectD const & rect, bool animation = true, bool useVisibleViewport = false);
 
   void GetTouchRect(m2::PointD const & center, uint32_t pxRadius, m2::AnyRectD & rect);
-
-  void SetViewportListener(TViewportChangedFn const & fn);
 
 #if defined(OMIM_OS_DESKTOP)
   using TGraphicsReadyFn = df::DrapeEngine::GraphicsReadyHandler;

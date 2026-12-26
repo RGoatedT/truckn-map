@@ -9,12 +9,13 @@
     app:icon="@drawable/ic_home_route"
     app:singleLineTitle="false" />
 
-  <SwitchPreferenceCompat
-    android:key="@string/pref_work_mode"
+  <ListPreference
+    android:key="@string/pref_driving_profile"
     android:persistent="false"
-    android:title="@string/work_mode_title"
-    android:summary="@string/work_mode_summary"
-    android:widgetLayout="@layout/preference_switch"
+    android:entries="@array/driving_profile_entries"
+    android:entryValues="@array/driving_profile_values"
+    android:summary="%s"
+    android:title="@string/driving_profile_title"
     app:icon="@drawable/ic_work_truck"
     app:singleLineTitle="false" />
 
@@ -91,34 +92,42 @@
   </PreferenceCategory>
 
   <PreferenceCategory
-    android:title="@string/pref_satellite_category">
-    <ListPreference
-      android:key="@string/pref_satellite_provider"
-      android:persistent="false"
-      android:entries="@array/satellite_provider_entries"
-      android:entryValues="@array/satellite_provider_values"
-      android:summary="%s"
-      android:title="@string/pref_satellite_provider_title"
-      app:singleLineTitle="false" />
+    android:title="@string/pref_configure_screen_category">
     <SwitchPreferenceCompat
-      android:key="@string/pref_satellite_labels"
+      android:key="@string/pref_screen_weather"
       android:persistent="false"
-      android:title="@string/pref_satellite_labels_title"
-      android:summary="@string/pref_satellite_labels_summary"
+      android:title="@string/pref_screen_weather_title"
+      android:summary="@string/pref_screen_weather_summary"
       android:widgetLayout="@layout/preference_switch"
       app:singleLineTitle="false" />
-    <ListPreference
-      android:key="@string/pref_satellite_opacity"
+    <SwitchPreferenceCompat
+      android:key="@string/pref_screen_coords"
       android:persistent="false"
-      android:entries="@array/satellite_opacity_entries"
-      android:entryValues="@array/satellite_opacity_values"
-      android:summary="%s"
-      android:title="@string/pref_satellite_opacity_title"
+      android:title="@string/pref_screen_coords_title"
+      android:summary="@string/pref_screen_coords_summary"
+      android:widgetLayout="@layout/preference_switch"
+      app:icon="@drawable/ic_coordinates"
       app:singleLineTitle="false" />
-    <Preference
-      android:key="@string/pref_satellite_clear_cache"
+    <SwitchPreferenceCompat
+      android:key="@string/pref_screen_quick_home"
       android:persistent="false"
-      android:title="@string/pref_satellite_clear_cache_title"
+      android:title="@string/pref_screen_quick_home_title"
+      android:widgetLayout="@layout/preference_switch"
+      app:icon="@drawable/ic_home_route"
+      app:singleLineTitle="false" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_screen_profile_btn"
+      android:persistent="false"
+      android:title="@string/pref_screen_profile_btn_title"
+      android:widgetLayout="@layout/preference_switch"
+      app:icon="@drawable/ic_work_truck"
+      app:singleLineTitle="false" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_screen_keep_on"
+      android:persistent="false"
+      android:title="@string/pref_screen_keep_on_title"
+      android:summary="@string/pref_screen_keep_on_summary"
+      android:widgetLayout="@layout/preference_switch"
       app:singleLineTitle="false" />
   </PreferenceCategory>
 

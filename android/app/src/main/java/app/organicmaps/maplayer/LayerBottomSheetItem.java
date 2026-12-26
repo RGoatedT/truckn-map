@@ -57,11 +57,6 @@ public class LayerBottomSheetItem
         drawableResId = R.drawable.ic_layers_traffic;
         yield R.string.button_layer_traffic;
       }
-      case SATELLITE ->
-      {
-        drawableResId = R.drawable.ic_layers_satellite;
-        yield R.string.button_layer_satellite;
-      }
     };
     return new LayerBottomSheetItem(drawableResId, buttonTextResource, mode, layerItemClickListener);
   }

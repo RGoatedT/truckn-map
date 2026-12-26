@@ -316,9 +316,6 @@ void Framework::OnViewportChanged(ScreenBase const & screen)
   m_trafficManager.UpdateViewport(m_currentModelView);
   m_transitManager.UpdateViewport(m_currentModelView);
   m_isolinesManager.UpdateViewport(m_currentModelView);
-
-  if (m_viewportChangedFn != nullptr)
-    m_viewportChangedFn(screen);
 }
 
 Framework::Framework(FrameworkParams const & params, bool loadMaps)
@@ -1123,11 +1120,6 @@ void Framework::ShowRect(m2::AnyRectD const & rect, bool animation, bool useVisi
 void Framework::GetTouchRect(m2::PointD const & center, uint32_t pxRadius, m2::AnyRectD & rect)
 {
   m_currentModelView.GetTouchRect(center, static_cast<double>(pxRadius), rect);
-}
-
-void Framework::SetViewportListener(TViewportChangedFn const & fn)
-{
-  m_viewportChangedFn = fn;
 }
 
 #if defined(OMIM_OS_DESKTOP)

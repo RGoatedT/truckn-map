@@ -73,7 +73,6 @@ import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.maplayer.MapButtonsController;
 import app.organicmaps.maplayer.MapButtonsViewModel;
 import app.organicmaps.maplayer.ToggleMapLayerFragment;
-import app.organicmaps.maplayer.satellite.UsgsSatelliteOverlayView;
 import app.organicmaps.routing.DirectionsPreviewBottomSheet;
 import app.organicmaps.routing.ManageRouteBottomSheet;
 import app.organicmaps.routing.NavigationController;
@@ -91,7 +90,6 @@ import app.organicmaps.sdk.MapController;
 import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.PlacePageActivationListener;
 import app.organicmaps.sdk.Router;
-import app.organicmaps.sdk.ViewportListener;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.display.DisplayChangedListener;
@@ -106,7 +104,6 @@ import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.location.SensorListener;
 import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.maplayer.isolines.IsolinesState;
-import app.organicmaps.sdk.maplayer.satellite.SatelliteManager;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
@@ -199,13 +196,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private PanelAnimator mPanelAnimator;
   @Nullable
   private OnmapDownloader mOnmapDownloader;
-  @Nullable
-  private UsgsSatelliteOverlayView mSatelliteOverlay;
-  private final SatelliteManager.StateListener mSatelliteStateListener = this::onSatelliteStateChanged;
-  private final ViewportListener mViewportListener = () -> {
-    if (mSatelliteOverlay != null && mSatelliteOverlay.getVisibility() == View.VISIBLE)
-      mSatelliteOverlay.invalidate();
-  };
   private boolean mIsTabletLayout;
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -634,9 +624,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                        this::reportUnsupported, isLaunchByDeeplink);
     getLifecycle().addObserver(mMapController);
 
-    mSatelliteOverlay = findViewById(R.id.satellite_overlay);
-    SatelliteManager.addListener(mSatelliteStateListener);
-    onSatelliteStateChanged(SatelliteManager.isEnabled(this), SatelliteManager.getOpacityPercent(this));
     WorkModeManager.applyCurrentState(this);
 
     initNavigationButtons();
@@ -966,11 +953,20 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void onWorkTruckClick()
   {
-    final boolean enabled = WorkModeManager.toggle(this);
-    Toast.makeText(this, enabled ? R.string.work_mode_on_toast : R.string.work_mode_off_toast, Toast.LENGTH_SHORT)
-        .show();
-    if (RoutingController.get().isPlanning() || RoutingController.get().isNavigating())
-      RoutingController.get().rebuildLastRoute();
+    final String previous = WorkModeManager.getActiveProfile(this);
+    WorkModeManager.showProfilePickerDialog(this, () -> {
+      final String active = WorkModeManager.getActiveProfile(this);
+      Toast.makeText(this, getString(R.string.profile_switched_toast, getString(WorkModeManager.getProfileTitleRes(active))),
+                     Toast.LENGTH_SHORT)
+          .show();
+      Utils.keepScreenOn(Config.isKeepScreenOnEnabled()
+                             || WorkModeManager.getWidgetEnabled(this, WorkModeManager.WIDGET_KEEP_SCREEN_ON)
+                             || RoutingController.get().isNavigating(),
+                         getWindow());
+      if (!previous.equals(active)
+          && (RoutingController.get().isPlanning() || RoutingController.get().isNavigating()))
+        RoutingController.get().rebuildLastRoute();
+    });
   }
 
   private void onQuickHomeClick()
@@ -1265,39 +1261,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     mNavigationController.refresh(getApplicationContext());
     refreshLightStatusBar();
-    if (SatelliteManager.isEnabled(this))
-      onSatelliteStateChanged(true, SatelliteManager.getOpacityPercent(this));
-
     MwmApplication.from(this).getSensorHelper().addListener(this);
-  }
-
-  private void onSatelliteStateChanged(boolean enabled, int opacityPercent)
-  {
-    if (mSatelliteOverlay == null)
-      return;
-    if (enabled)
-    {
-      if (!SatelliteManager.hasSaved3dMode(this))
-      {
-        final Framework.Params3dMode current3d = new Framework.Params3dMode();
-        Framework.nativeGet3dMode(current3d);
-        SatelliteManager.save3dMode(this, current3d.enabled, current3d.buildings);
-        if (current3d.enabled)
-          Framework.nativeSet3dMode(false, false);
-      }
-    }
-    else if (SatelliteManager.hasSaved3dMode(this))
-    {
-      final boolean savedEnabled = SatelliteManager.getSaved3dEnabled(this);
-      final boolean savedBuildings = SatelliteManager.getSaved3dBuildings(this);
-      SatelliteManager.clearSaved3dMode(this);
-      Framework.nativeSet3dMode(savedEnabled, savedBuildings);
-    }
-    mSatelliteOverlay.setOpacityPercent(opacityPercent);
-    mSatelliteOverlay.setVisibility(enabled ? View.VISIBLE : View.GONE);
-    Framework.nativeSetViewportListener(enabled ? mViewportListener : null);
-    if (enabled)
-      mSatelliteOverlay.invalidate();
   }
 
   @Override
@@ -1329,7 +1293,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     LocationState.nativeSetListener(this);
     MwmApplication.from(this).getLocationHelper().addListener(this);
     mSearchController.attach(this);
-    Utils.keepScreenOn(Config.isKeepScreenOnEnabled() || RoutingController.get().isNavigating(), getWindow());
+    Utils.keepScreenOn(Config.isKeepScreenOnEnabled()
+                           || WorkModeManager.getWidgetEnabled(this, WorkModeManager.WIDGET_KEEP_SCREEN_ON)
+                           || RoutingController.get().isNavigating(),
+                       getWindow());
   }
 
   @Override
@@ -1363,8 +1330,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   protected void onSafeDestroy()
   {
     super.onSafeDestroy();
-    SatelliteManager.removeListener(mSatelliteStateListener);
-    Framework.nativeSetViewportListener(null);
     mLocationPermissionRequest.unregister();
     mLocationPermissionRequest = null;
     mLocationResolutionRequest.unregister();
@@ -1826,7 +1791,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mMapButtonsViewModel.setSearchOption(null);
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();
-    Utils.keepScreenOn(Config.isKeepScreenOnEnabled(), getWindow());
+    Utils.keepScreenOn(Config.isKeepScreenOnEnabled()
+                           || WorkModeManager.getWidgetEnabled(this, WorkModeManager.WIDGET_KEEP_SCREEN_ON),
+                       getWindow());
   }
 
   @Override
@@ -2090,6 +2057,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onLocationUpdated(@NonNull Location location)
   {
     dismissLocationErrorDialog();
+
+    final MapButtonsController buttonsController =
+        (MapButtonsController) getSupportFragmentManager().findFragmentById(R.id.map_buttons);
+    if (buttonsController != null)
+      buttonsController.updateLocation(location);
 
     final RoutingController routing = RoutingController.get();
     if (!routing.isNavigating())

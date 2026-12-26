@@ -35,9 +35,6 @@
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
 
 # Custom fork JNI callbacks, data classes, and XML views
--keep class app.organicmaps.sdk.ViewportListener { *; }
 -keep class app.organicmaps.sdk.routing.AlternativeRouteInfo { *; }
 -keep class app.organicmaps.sdk.routing.RoutingListener { *; }
--keep class app.organicmaps.maplayer.satellite.UsgsSatelliteOverlayView { *; }
--keep class app.organicmaps.sdk.maplayer.satellite.SatelliteManager { *; }
 -keep class app.organicmaps.util.WorkModeManager { *; }

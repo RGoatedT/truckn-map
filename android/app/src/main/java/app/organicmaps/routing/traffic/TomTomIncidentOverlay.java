@@ -80,7 +80,7 @@ public final class TomTomIncidentOverlay
   @Nullable
   public static TomTomTrafficClient.IncidentDetail findIncidentAt(@NonNull MapObject mapObject)
   {
-    if (mapObject.getMapObjectType() != MapObject.API_POINT || sActiveIncidents.isEmpty())
+    if (!mapObject.isApiPoint() || sActiveIncidents.isEmpty())
       return null;
 
     double lat = mapObject.getLat();

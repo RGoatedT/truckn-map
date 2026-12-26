@@ -452,6 +452,11 @@ public class MapObject implements PlacePageData
     return mMapObjectType == TRACK;
   }
 
+  public final boolean isApiPoint()
+  {
+    return mMapObjectType == API_POINT;
+  }
+
   private String getFeatureType(String match)
   {
     for (String type : mRawTypes)

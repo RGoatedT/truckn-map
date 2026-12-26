@@ -488,11 +488,9 @@ public class MapButtonsController extends Fragment
     }
     else if (WorkModeManager.PROFILE_SEMI_EMPTY.equals(profile))
     {
-      // Soft tinted pill matching the active app theme color so Empty (<80k) is distinct from Loaded (>80k) and Car.
-      mWorkTruckButton.setBackgroundTintList(
-          ColorStateList.valueOf(app.organicmaps.util.ThemeColorManager.getSoftBgColor(ctx)));
-      mWorkTruckButton.setImageTintList(
-          ColorStateList.valueOf(app.organicmaps.util.ThemeColorManager.getSoftFgColor(ctx)));
+      // Soft navy tint so Empty (<80k) is visually distinct from solid navy Loaded (>80k) and neutral Car.
+      mWorkTruckButton.setBackgroundTintList(ColorStateList.valueOf(0xFFD4E2F6));
+      mWorkTruckButton.setImageTintList(ColorStateList.valueOf(0xFF1B3B6F));
     }
     else
     {

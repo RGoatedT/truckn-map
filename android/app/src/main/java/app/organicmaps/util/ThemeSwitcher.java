@@ -101,7 +101,7 @@ public enum ThemeSwitcher
 
     final boolean useVehicleStyle = RoutingController.get().isVehicleNavigation()
                                     || MwmApplication.from(mContext).getDisplayManager().isCarDisplayUsed();
-    ThemeColorManager.applyMapTheme(mContext, useVehicleStyle);
+    Framework.nativeSwitchToUsingVehicleStyle(useVehicleStyle);
 
     if (!theme.equals(oldTheme))
     {

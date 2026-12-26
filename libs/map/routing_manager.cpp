@@ -549,8 +549,18 @@ void RoutingManager::OnRebuildRouteReady(Route const & route, RouterResultCode c
   if (code != RouterResultCode::NoError)
     return;
 
+  m_alternativeRoutes.clear();
+  m_selectedAlternativeIndex = 0;
+  if (!m_routingSession.IsFollowing())
+  {
+    if (auto currentRoute = m_routingSession.GetCurrentRoute(); currentRoute && currentRoute->IsValid())
+      m_alternativeRoutes.push_back(std::move(currentRoute));
+  }
+
   auto const hasWarnings = InsertRoute(route);
   CallRouteBuilded(hasWarnings ? RouterResultCode::HasWarnings : code, storage::CountriesSet());
+  if (!m_routingSession.IsFollowing() && m_alternativeRoutesChangedCallback)
+    m_alternativeRoutesChangedCallback();
 }
 
 void RoutingManager::OnNeedMoreMaps(uint64_t routeId, storage::CountriesSet const & absentCountries)
@@ -1395,6 +1405,11 @@ bool RoutingManager::DisableFollowMode()
 void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
 {
   if (!IsRoutingActive())
+    return;
+
+  // Do not run off-route checks or auto-reroute from the device's GPS position
+  // while previewing a route that starts at a custom (non-MyPosition) location.
+  if (!m_routingSession.IsFollowing() && !IsMyPosition(RouteMarkType::Start))
     return;
 
   SessionState const state = m_routingSession.OnLocationPositionChanged(info);

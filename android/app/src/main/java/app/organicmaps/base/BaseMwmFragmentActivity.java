@@ -20,7 +20,6 @@ import app.organicmaps.R;
 import app.organicmaps.SplashActivity;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.util.log.Logger;
-import app.organicmaps.util.ThemeColorManager;
 import com.google.android.material.appbar.MaterialToolbar;
 import java.util.Objects;
 
@@ -29,7 +28,6 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
   private static final String TAG = BaseMwmFragmentActivity.class.getSimpleName();
 
   private boolean mSafeCreated;
-  private int mAppliedThemeVersion;
 
   /**
    * Shows splash screen and initializes the core in case when it was not initialized.
@@ -41,8 +39,6 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
   @Override
   protected final void onCreate(@Nullable Bundle savedInstanceState)
   {
-    mAppliedThemeVersion = ThemeColorManager.getThemeVersion();
-    ThemeColorManager.applyOverlay(this);
     super.onCreate(savedInstanceState);
     EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT));
     if (!MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
@@ -78,11 +74,6 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
   protected void onResume()
   {
     super.onResume();
-    if (mAppliedThemeVersion != ThemeColorManager.getThemeVersion() && !isFinishing())
-    {
-      recreate();
-      return;
-    }
     OrganicMaps.nativeSetContext(this);
   }
 

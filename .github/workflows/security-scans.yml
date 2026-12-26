@@ -57,7 +57,6 @@ jobs:
             grep -rnE "https?://" \
               android/app/src/main/java/app/organicmaps/util/WorkModeManager.java \
               android/app/src/main/java/app/organicmaps/util/OpenMeteoWeatherClient.java \
-              android/app/src/main/java/app/organicmaps/util/ThemeColorManager.java \
               android/app/src/main/java/app/organicmaps/util/HomeLocationStore.java \
               android/app/src/main/java/app/organicmaps/routing/traffic/ 2>/dev/null || true
             echo '```'

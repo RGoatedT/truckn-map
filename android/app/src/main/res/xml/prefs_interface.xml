@@ -8,22 +8,6 @@
     android:title="@string/pref_map_style_title"
     app:icon="@drawable/ic_dark_mode"
     app:singleLineTitle="false" />
-  <ListPreference
-    android:entries="@array/map_theme_style_entries"
-    android:entryValues="@array/map_theme_style_values"
-    android:key="@string/pref_map_theme_style"
-    android:persistent="false"
-    android:summary="%s"
-    android:title="@string/pref_map_theme_style_title"
-    app:singleLineTitle="false" />
-  <ListPreference
-    android:entries="@array/app_theme_color_entries"
-    android:entryValues="@array/app_theme_color_values"
-    android:key="@string/pref_app_theme_color"
-    android:persistent="false"
-    android:summary="%s"
-    android:title="@string/pref_app_theme_color_title"
-    app:singleLineTitle="false" />
   <SwitchPreferenceCompat
     android:key="@string/pref_show_zoom_buttons"
     android:summary="@string/pref_zoom_summary"

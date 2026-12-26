@@ -123,38 +123,4 @@
     <item>metric</item>
   </string-array>
 
-  <string-array name="map_theme_style_entries">
-    <item>@string/map_theme_standard</item>
-    <item>@string/map_theme_vehicle</item>
-    <item>@string/map_theme_outdoors</item>
-    <item>@string/map_theme_transit</item>
-  </string-array>
-
-  <string-array name="map_theme_style_values" translatable="false">
-    <item>standard</item>
-    <item>vehicle</item>
-    <item>outdoors</item>
-    <item>transit</item>
-  </string-array>
-
-  <string-array name="app_theme_color_entries">
-    <item>@string/theme_color_navy</item>
-    <item>@string/theme_color_crimson</item>
-    <item>@string/theme_color_forest</item>
-    <item>@string/theme_color_amber</item>
-    <item>@string/theme_color_slate</item>
-    <item>@string/theme_color_purple</item>
-    <item>@string/theme_color_teal</item>
-  </string-array>
-
-  <string-array name="app_theme_color_values" translatable="false">
-    <item>navy</item>
-    <item>crimson</item>
-    <item>forest</item>
-    <item>amber</item>
-    <item>slate</item>
-    <item>purple</item>
-    <item>teal</item>
-  </string-array>
-
 </resources>

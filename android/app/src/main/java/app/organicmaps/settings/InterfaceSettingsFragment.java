@@ -20,7 +20,9 @@ import app.organicmaps.R;
 import app.organicmaps.leftbutton.LeftButton;
 import app.organicmaps.leftbutton.LeftButtonsHolder;
 import app.organicmaps.sdk.util.Config;
+import app.organicmaps.util.ThemeColorManager;
 import app.organicmaps.util.ThemeSwitcher;
+import app.organicmaps.sdk.routing.RoutingController;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +43,8 @@ public class InterfaceSettingsFragment extends BaseXmlSettingsFragment implement
     super.onViewCreated(view, savedInstanceState);
 
     initMapStylePrefsCallbacks();
+    initMapThemeStyleCallbacks();
+    initAppThemeColorCallbacks();
     initZoomPrefsCallbacks();
     initLeftButtonPrefs();
   }
@@ -110,6 +114,31 @@ public class InterfaceSettingsFragment extends BaseXmlSettingsFragment implement
       final ThemeMode mode = ThemeMode.getInstance(themeName);
       final CharSequence summary = pref.getEntries()[mode.ordinal()];
       pref.setSummary(summary);
+      return true;
+    });
+  }
+
+  private void initMapThemeStyleCallbacks()
+  {
+    final ListPreference pref = getPreference(getString(R.string.pref_map_theme_style));
+    pref.setValue(ThemeColorManager.getMapTheme(requireContext()));
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      final String style = (String) newValue;
+      ThemeColorManager.setMapTheme(requireContext(), style);
+      final boolean autoVehicle = RoutingController.get().isVehicleNavigation();
+      ThemeColorManager.applyMapTheme(requireContext(), autoVehicle);
+      return true;
+    });
+  }
+
+  private void initAppThemeColorCallbacks()
+  {
+    final ListPreference pref = getPreference(getString(R.string.pref_app_theme_color));
+    pref.setValue(ThemeColorManager.getThemeColor(requireContext()));
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      final String color = (String) newValue;
+      if (ThemeColorManager.setThemeColor(requireContext(), color))
+        requireActivity().recreate();
       return true;
     });
   }

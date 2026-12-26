@@ -488,9 +488,11 @@ public class MapButtonsController extends Fragment
     }
     else if (WorkModeManager.PROFILE_SEMI_EMPTY.equals(profile))
     {
-      // Light navy pill so Empty (<80k) is immediately distinct from Loaded (>80k) and Car.
-      mWorkTruckButton.setBackgroundTintList(ColorStateList.valueOf(0xFFD4E2F6));
-      mWorkTruckButton.setImageTintList(ColorStateList.valueOf(0xFF1B3B6F));
+      // Soft tinted pill matching the active app theme color so Empty (<80k) is distinct from Loaded (>80k) and Car.
+      mWorkTruckButton.setBackgroundTintList(
+          ColorStateList.valueOf(app.organicmaps.util.ThemeColorManager.getSoftBgColor(ctx)));
+      mWorkTruckButton.setImageTintList(
+          ColorStateList.valueOf(app.organicmaps.util.ThemeColorManager.getSoftFgColor(ctx)));
     }
     else
     {
@@ -529,13 +531,13 @@ public class MapButtonsController extends Fragment
       UiUtils.showIf(showWeather, mWeatherChip);
       if (showWeather)
       {
-        final OpenMeteoWeatherClient.WeatherData cached = OpenMeteoWeatherClient.getCached();
+        final OpenMeteoWeatherClient.WeatherData cached = OpenMeteoWeatherClient.getCached(ctx);
         if (cached != null)
           mWeatherChip.setText(cached.formatChip());
         else
           mWeatherChip.setText(R.string.weather_chip_placeholder);
         if (loc != null)
-          OpenMeteoWeatherClient.fetchIfNeeded(loc.getLatitude(), loc.getLongitude(), false,
+          OpenMeteoWeatherClient.fetchIfNeeded(ctx, loc.getLatitude(), loc.getLongitude(), false,
                                                this::updateWeatherChipText);
       }
     }

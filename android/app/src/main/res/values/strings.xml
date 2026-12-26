@@ -1168,4 +1168,31 @@
     <string name="coords_chip_placeholder">GPS…</string>
     <string name="coords_clipboard_label">GPS coordinates</string>
     <string name="coords_copied_toast">Coordinates copied</string>
+
+    <!-- Custom Fork: Weather Units -->
+    <string name="pref_weather_units" translatable="false">weather_units</string>
+    <string name="pref_weather_units_title">Weather units</string>
+    <string name="pref_weather_units_imperial">US (°F, mph, in)</string>
+    <string name="pref_weather_units_metric">Metric (°C, km/h, mm)</string>
+
+    <!-- Custom Fork: Map Theme Styles & App Accent Colors -->
+    <string name="pref_map_theme_style" translatable="false">map_theme_style</string>
+    <string name="pref_map_theme_style_title">Map theme style</string>
+    <string name="map_theme_standard">Standard (Auto Vehicle in nav)</string>
+    <string name="map_theme_vehicle">High-Contrast Driving (Bold roads)</string>
+    <string name="map_theme_driving">Driving Roads</string>
+    <string name="map_theme_outdoors">Outdoors &amp; Terrain (Contours)</string>
+    <string name="map_theme_cycling">Cycling &amp; Paths</string>
+    <string name="map_theme_walking">Walking &amp; Detail</string>
+    <string name="map_theme_transit">Public Transport</string>
+
+    <string name="pref_app_theme_color" translatable="false">app_theme_color</string>
+    <string name="pref_app_theme_color_title">App theme color</string>
+    <string name="theme_color_navy">Navy Blue</string>
+    <string name="theme_color_crimson">Crimson Red</string>
+    <string name="theme_color_forest">Forest Green</string>
+    <string name="theme_color_amber">Amber Gold</string>
+    <string name="theme_color_slate">Slate Charcoal</string>
+    <string name="theme_color_purple">Royal Purple</string>
+    <string name="theme_color_teal">Teal Ocean</string>
 </resources>

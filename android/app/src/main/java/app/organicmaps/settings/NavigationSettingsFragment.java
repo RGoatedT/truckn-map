@@ -118,6 +118,12 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
   private void initConfigureScreenCallbacks()
   {
     bindWidgetSwitch(R.string.pref_screen_weather, WorkModeManager.WIDGET_WEATHER);
+    final ListPreference weatherUnitsPref = getPreference(getString(R.string.pref_weather_units));
+    weatherUnitsPref.setValue(app.organicmaps.util.OpenMeteoWeatherClient.getUnits(requireContext()));
+    weatherUnitsPref.setOnPreferenceChangeListener((preference, newValue) -> {
+      app.organicmaps.util.OpenMeteoWeatherClient.setUnits(requireContext(), (String) newValue);
+      return true;
+    });
     bindWidgetSwitch(R.string.pref_screen_coords, WorkModeManager.WIDGET_COORDS);
     bindWidgetSwitch(R.string.pref_screen_quick_home, WorkModeManager.WIDGET_QUICK_HOME);
     bindWidgetSwitch(R.string.pref_screen_profile_btn, WorkModeManager.WIDGET_PROFILE_BTN);
@@ -138,6 +144,8 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
   {
     ((TwoStatePreference) getPreference(getString(R.string.pref_screen_weather)))
         .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_WEATHER));
+    ((ListPreference) getPreference(getString(R.string.pref_weather_units)))
+        .setValue(app.organicmaps.util.OpenMeteoWeatherClient.getUnits(requireContext()));
     ((TwoStatePreference) getPreference(getString(R.string.pref_screen_coords)))
         .setChecked(WorkModeManager.getWidgetEnabled(requireContext(), WorkModeManager.WIDGET_COORDS));
     ((TwoStatePreference) getPreference(getString(R.string.pref_screen_quick_home)))

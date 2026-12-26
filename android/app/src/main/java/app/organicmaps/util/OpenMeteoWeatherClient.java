@@ -2,13 +2,13 @@ package app.organicmaps.util;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.R;
-import app.organicmaps.sdk.settings.UnitLocale;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,12 +28,17 @@ import org.json.JSONObject;
  * Privacy-friendly, no-key weather client powered by Open-Meteo (https://open-meteo.com).
  * - Coordinates are rounded to 0.1° (~7 miles) before sending.
  * - Cached in memory only for 15 minutes (no disk storage, no accounts, no tracking).
- * - Respects CoMaps metric/imperial units (°F + mph vs °C + km/h).
+ * - Defaults to US units (Fahrenheit, mph, inches); optional Metric (°C, km/h, mm) in Settings.
  */
 public final class OpenMeteoWeatherClient
 {
   private static final String TAG = "TrucknWeather";
   private static final String USER_AGENT = "TrucknMap/1.0";
+  private static final String PREFS_NAME = "comaps_custom_weather";
+  private static final String KEY_UNITS = "weather_units";
+  public static final String UNITS_IMPERIAL = "imperial";
+  public static final String UNITS_METRIC = "metric";
+
   private static final long CACHE_TTL_MS = 15L * 60L * 1000L;
   private static final int CONNECT_TIMEOUT_MS = 8000;
   private static final int READ_TIMEOUT_MS = 8000;
@@ -124,17 +129,45 @@ public final class OpenMeteoWeatherClient
 
   private OpenMeteoWeatherClient() {}
 
-  @Nullable
-  public static WeatherData getCached()
+  private static SharedPreferences prefs(@NonNull Context context)
   {
-    return sCachedData;
+    return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
   }
 
-  public static void fetchIfNeeded(double lat, double lon, boolean forceRefresh, @NonNull Callback callback)
+  @NonNull
+  public static String getUnits(@NonNull Context context)
+  {
+    final String raw = prefs(context).getString(KEY_UNITS, UNITS_IMPERIAL);
+    return UNITS_METRIC.equals(raw) ? UNITS_METRIC : UNITS_IMPERIAL;
+  }
+
+  public static boolean isImperial(@NonNull Context context)
+  {
+    return UNITS_IMPERIAL.equals(getUnits(context));
+  }
+
+  public static void setUnits(@NonNull Context context, @NonNull String units)
+  {
+    final String normalized = UNITS_METRIC.equals(units) ? UNITS_METRIC : UNITS_IMPERIAL;
+    prefs(context).edit().putString(KEY_UNITS, normalized).apply();
+    sCachedData = null;
+  }
+
+  @Nullable
+  public static WeatherData getCached(@NonNull Context context)
+  {
+    final WeatherData cached = sCachedData;
+    if (cached != null && cached.imperial != isImperial(context))
+      return null;
+    return cached;
+  }
+
+  public static void fetchIfNeeded(@NonNull Context context, double lat, double lon, boolean forceRefresh,
+                                   @NonNull Callback callback)
   {
     final double rLat = roundCoarse(lat);
     final double rLon = roundCoarse(lon);
-    final boolean imperial = UnitLocale.getUnits() == UnitLocale.UNITS_FOOT;
+    final boolean imperial = isImperial(context);
     final WeatherData cached = sCachedData;
     final long now = System.currentTimeMillis();
 
@@ -169,13 +202,13 @@ public final class OpenMeteoWeatherClient
 
   public static void showForecastDialog(@NonNull Context context, double lat, double lon, @Nullable Callback onRefresh)
   {
-    final WeatherData data = sCachedData;
+    final WeatherData data = getCached(context);
     final String message = data != null ? buildForecastMessage(context, data)
                                         : context.getString(R.string.weather_loading_message);
     new AlertDialog.Builder(context)
         .setTitle(R.string.weather_dialog_title)
         .setMessage(message)
-        .setPositiveButton(R.string.weather_refresh, (dialog, which) -> fetchIfNeeded(lat, lon, true, refreshed -> {
+        .setPositiveButton(R.string.weather_refresh, (dialog, which) -> fetchIfNeeded(context, lat, lon, true, refreshed -> {
           if (onRefresh != null)
             onRefresh.onWeatherResult(refreshed);
         }))
@@ -192,7 +225,7 @@ public final class OpenMeteoWeatherClient
                             data.temp, data.tempUnit(), data.feelsLike, data.tempUnit()));
     sb.append(String.format(Locale.US, "Wind: %.0f %s (Gusts %.0f %s)\n",
                             data.windSpeed, data.windUnit(), data.windGusts, data.windUnit()));
-    sb.append(String.format(Locale.US, "Humidity: %d%% · Precip: %.1f %s\n",
+    sb.append(String.format(Locale.US, "Humidity: %d%% · Precip: %.2f %s\n",
                             data.humidity, data.precipitation, data.imperial ? "in" : "mm"));
 
     if (!data.hourly.isEmpty())

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="ThemeOverlay.Truckn.Navy" parent="" />
+
+  <style name="ThemeOverlay.Truckn.Crimson" parent="">
+    <item name="colorPrimary">#8B1E24</item>
+    <item name="android:colorPrimaryDark">#5E1116</item>
+    <item name="android:statusBarColor">#8B1E24</item>
+    <item name="colorPrimaryContainer">#FADAD9</item>
+    <item name="colorOnPrimaryContainer">#410006</item>
+    <item name="colorSecondary">#A62C33</item>
+    <item name="colorSecondaryContainer">#FBE0E1</item>
+    <item name="colorAccent">#8B1E24</item>
+    <item name="colorAccentTransparent">#1E8B1E24</item>
+    <item name="colorLogo">#8B1E24</item>
+    <item name="navLanesBackgroundColor">#8B1E24</item>
+    <item name="buttonDialogTextColor">#8B1E24</item>
+    <item name="drivingOptionsViewBg">#5E1116</item>
+  </style>
+
+  <style name="ThemeOverlay.Truckn.Forest" parent="">
+    <item name="colorPrimary">#1E5631</item>
+    <item name="android:colorPrimaryDark">#123A20</item>
+    <item name="android:statusBarColor">#1E5631</item>
+    <item name="colorPrimaryContainer">#D4EDDA</item>
+    <item name="colorOnPrimaryContainer">#0A2A14</item>
+    <item name="colorSecondary">#2E6F44</item>
+    <item name="colorSecondaryContainer">#DCEFE0</item>
+    <item name="colorAccent">#1E5631</item>
+    <item name="colorAccentTransparent">#1E1E5631</item>
+    <item name="colorLogo">#1E5631</item>
+    <item name="navLanesBackgroundColor">#1E5631</item>
+    <item name="buttonDialogTextColor">#1E5631</item>
+    <item name="drivingOptionsViewBg">#123A20</item>
+  </style>
+
+  <style name="ThemeOverlay.Truckn.Amber" parent="">
+    <item name="colorPrimary">#9A5B00</item>
+    <item name="android:colorPrimaryDark">#6B3F00</item>
+    <item name="android:statusBarColor">#9A5B00</item>
+    <item name="colorPrimaryContainer">#FFE8B3</item>
+    <item name="colorOnPrimaryContainer">#3D2200</item>
+    <item name="colorSecondary">#B87000</item>
+    <item name="colorSecondaryContainer">#FFEDC4</item>
+    <item name="colorAccent">#9A5B00</item>
+    <item name="colorAccentTransparent">#1E9A5B00</item>
+    <item name="colorLogo">#9A5B00</item>
+    <item name="navLanesBackgroundColor">#9A5B00</item>
+    <item name="buttonDialogTextColor">#9A5B00</item>
+    <item name="drivingOptionsViewBg">#6B3F00</item>
+  </style>
+
+  <style name="ThemeOverlay.Truckn.Slate" parent="">
+    <item name="colorPrimary">#2E3A46</item>
+    <item name="android:colorPrimaryDark">#1E2730</item>
+    <item name="android:statusBarColor">#2E3A46</item>
+    <item name="colorPrimaryContainer">#DCE3EA</item>
+    <item name="colorOnPrimaryContainer">#141C24</item>
+    <item name="colorSecondary">#445464</item>
+    <item name="colorSecondaryContainer">#E2E7ED</item>
+    <item name="colorAccent">#2E3A46</item>
+    <item name="colorAccentTransparent">#1E2E3A46</item>
+    <item name="colorLogo">#2E3A46</item>
+    <item name="navLanesBackgroundColor">#2E3A46</item>
+    <item name="buttonDialogTextColor">#2E3A46</item>
+    <item name="drivingOptionsViewBg">#1E2730</item>
+  </style>
+
+  <style name="ThemeOverlay.Truckn.Purple" parent="">
+    <item name="colorPrimary">#4A235A</item>
+    <item name="android:colorPrimaryDark">#31153D</item>
+    <item name="android:statusBarColor">#4A235A</item>
+    <item name="colorPrimaryContainer">#EAD9F5</item>
+    <item name="colorOnPrimaryContainer">#260D33</item>
+    <item name="colorSecondary">#66337A</item>
+    <item name="colorSecondaryContainer">#EFE1F7</item>
+    <item name="colorAccent">#4A235A</item>
+    <item name="colorAccentTransparent">#1E4A235A</item>
+    <item name="colorLogo">#4A235A</item>
+    <item name="navLanesBackgroundColor">#4A235A</item>
+    <item name="buttonDialogTextColor">#4A235A</item>
+    <item name="drivingOptionsViewBg">#31153D</item>
+  </style>
+
+  <style name="ThemeOverlay.Truckn.Teal" parent="">
+    <item name="colorPrimary">#0F5C6E</item>
+    <item name="android:colorPrimaryDark">#093E4A</item>
+    <item name="android:statusBarColor">#0F5C6E</item>
+    <item name="colorPrimaryContainer">#CDEEF4</item>
+    <item name="colorOnPrimaryContainer">#002A33</item>
+    <item name="colorSecondary">#19758A</item>
+    <item name="colorSecondaryContainer">#D7F1F6</item>
+    <item name="colorAccent">#0F5C6E</item>
+    <item name="colorAccentTransparent">#1E0F5C6E</item>
+    <item name="colorLogo">#0F5C6E</item>
+    <item name="navLanesBackgroundColor">#0F5C6E</item>
+    <item name="buttonDialogTextColor">#0F5C6E</item>
+    <item name="drivingOptionsViewBg">#093E4A</item>
+  </style>
+</resources>

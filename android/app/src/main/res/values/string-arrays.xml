@@ -126,20 +126,14 @@
   <string-array name="map_theme_style_entries">
     <item>@string/map_theme_standard</item>
     <item>@string/map_theme_vehicle</item>
-    <item>@string/map_theme_driving</item>
     <item>@string/map_theme_outdoors</item>
-    <item>@string/map_theme_cycling</item>
-    <item>@string/map_theme_walking</item>
     <item>@string/map_theme_transit</item>
   </string-array>
 
   <string-array name="map_theme_style_values" translatable="false">
     <item>standard</item>
     <item>vehicle</item>
-    <item>driving</item>
     <item>outdoors</item>
-    <item>cycling</item>
-    <item>walking</item>
     <item>transit</item>
   </string-array>
 

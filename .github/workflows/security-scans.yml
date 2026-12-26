@@ -1,0 +1,64 @@
+name: Security Scans (CodeQL & Audit)
+
+on:
+  push:
+    branches:
+      - custom-fork
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  codeql-java:
+    name: CodeQL (Java/Kotlin)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java-kotlin
+          build-mode: none
+
+      - name: Run CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:java-kotlin"
+
+  gitleaks-and-audit:
+    name: Secrets & URL/Permission Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Audit Android permissions & custom outbound URLs
+        shell: bash
+        run: |
+          {
+            echo "## Android Permissions"
+            echo '```xml'
+            grep -rn "uses-permission" android/app/src/main/AndroidManifest.xml android/sdk/src/main/AndroidManifest.xml 2>/dev/null || true
+            echo '```'
+            echo "## Outbound URLs in Truckn Map custom code"
+            echo '```'
+            grep -rnE "https?://" \
+              android/app/src/main/java/app/organicmaps/util/WorkModeManager.java \
+              android/app/src/main/java/app/organicmaps/util/OpenMeteoWeatherClient.java \
+              android/app/src/main/java/app/organicmaps/util/ThemeColorManager.java \
+              android/app/src/main/java/app/organicmaps/util/HomeLocationStore.java \
+              android/app/src/main/java/app/organicmaps/routing/traffic/ 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

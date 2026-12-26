@@ -25,10 +25,7 @@ public final class ThemeColorManager
 
   public static final String MAP_THEME_STANDARD = "standard";
   public static final String MAP_THEME_VEHICLE = "vehicle";
-  public static final String MAP_THEME_DRIVING = "driving";
   public static final String MAP_THEME_OUTDOORS = "outdoors";
-  public static final String MAP_THEME_CYCLING = "cycling";
-  public static final String MAP_THEME_WALKING = "walking";
   public static final String MAP_THEME_TRANSIT = "transit";
 
   private static final String PREFS_NAME = "comaps_custom_appearance";
@@ -122,7 +119,12 @@ public final class ThemeColorManager
   @NonNull
   public static String getMapTheme(@NonNull Context context)
   {
-    return normalizeMapTheme(prefs(context).getString(KEY_MAP_THEME, MAP_THEME_STANDARD));
+    final SharedPreferences sp = prefs(context);
+    final String raw = sp.getString(KEY_MAP_THEME, MAP_THEME_STANDARD);
+    final String normalized = normalizeMapTheme(raw);
+    if (!normalized.equals(raw))
+      sp.edit().putString(KEY_MAP_THEME, normalized).apply();
+    return normalized;
   }
 
   public static void setMapTheme(@NonNull Context context, @NonNull String mapTheme)
@@ -137,18 +139,7 @@ public final class ThemeColorManager
     final boolean outdoors = MAP_THEME_OUTDOORS.equals(mapTheme);
     final boolean useVehicleStyle = MAP_THEME_VEHICLE.equals(mapTheme)
                                     || (MAP_THEME_STANDARD.equals(mapTheme) && autoVehicleNav);
-    final MapMode targetMode;
-    switch (mapTheme)
-    {
-    case MAP_THEME_DRIVING: targetMode = MapMode.Driving; break;
-    case MAP_THEME_CYCLING: targetMode = MapMode.Cycling; break;
-    case MAP_THEME_WALKING: targetMode = MapMode.Walking; break;
-    case MAP_THEME_TRANSIT: targetMode = MapMode.PublicTransport; break;
-    case MAP_THEME_OUTDOORS:
-    case MAP_THEME_VEHICLE:
-    case MAP_THEME_STANDARD:
-    default: targetMode = MapMode.Default; break;
-    }
+    final MapMode targetMode = MAP_THEME_TRANSIT.equals(mapTheme) ? MapMode.PublicTransport : MapMode.Default;
 
     Framework.nativeSetOutdoorsLayerEnabled(outdoors);
     MapMode.set(targetMode);
@@ -167,8 +158,7 @@ public final class ThemeColorManager
   @NonNull
   private static String normalizeMapTheme(String raw)
   {
-    if (MAP_THEME_VEHICLE.equals(raw) || MAP_THEME_DRIVING.equals(raw) || MAP_THEME_OUTDOORS.equals(raw)
-        || MAP_THEME_CYCLING.equals(raw) || MAP_THEME_WALKING.equals(raw) || MAP_THEME_TRANSIT.equals(raw))
+    if (MAP_THEME_VEHICLE.equals(raw) || MAP_THEME_OUTDOORS.equals(raw) || MAP_THEME_TRANSIT.equals(raw))
       return raw;
     return MAP_THEME_STANDARD;
   }

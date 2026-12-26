@@ -10,6 +10,20 @@ MapStyle const kDefaultMapStyle = MapStyleWalkingLight;
 
 MapStyle MapStyleFromSettings(std::string const & str)
 {
+#ifdef OMIM_OS_ANDROID
+  // Only Default, Outdoors, PublicTransport, and Vehicle drules are bundled in the Android APK.
+  // Recover safely before exact matching if an unbundled style was previously saved.
+  if (str.find("Driving") != std::string::npos || str.find("Cycling") != std::string::npos ||
+      str.find("Walking") != std::string::npos)
+  {
+    bool const isDark = str.find("Dark") != std::string::npos;
+    bool const isOutdoor = str.find("Outdoor") != std::string::npos;
+    if (isOutdoor)
+      return isDark ? MapStyleOutdoorsDark : MapStyleOutdoorsLight;
+    return isDark ? MapStyleDefaultDark : MapStyleDefaultLight;
+  }
+#endif
+
   // MapStyleMerged is service style. It's unavailable for users.
   if (str == "MapStyleWalkingLight")
     return MapStyleWalkingLight;

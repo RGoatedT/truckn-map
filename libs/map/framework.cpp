@@ -347,7 +347,15 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   MapStyle mapStyle = kDefaultMapStyle;
   string mapStyleStr;
   if (settings::Get(kMapStyleKey, mapStyleStr))
+  {
     mapStyle = MapStyleFromSettings(mapStyleStr);
+    string const resolvedStyleStr = MapStyleToString(mapStyle);
+    if (!resolvedStyleStr.empty() && resolvedStyleStr != mapStyleStr)
+    {
+      settings::Set(kMapStyleKey, resolvedStyleStr);
+      settings::Set(kMapModeKey, string("Default"));
+    }
+  }
   GetStyleReader().SetCurrentStyle(mapStyle);
   df::LoadTransitColors();
 

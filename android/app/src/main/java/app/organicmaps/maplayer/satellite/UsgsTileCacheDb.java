@@ -14,15 +14,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class UsgsTileCacheDb extends SQLiteOpenHelper
 {
   private static final String DB_NAME = "usgs_satellite_tiles.db";
-  private static final int DB_VERSION = 1;
+  private static final int DB_VERSION = 2;
   private static final String TABLE_TILES = "tiles";
+  private static final String COL_LAYER = "layer_id";
   private static final String COL_Z = "zoom_level";
   private static final String COL_X = "tile_column";
   private static final String COL_Y = "tile_row";
   private static final String COL_DATA = "tile_data";
   private static final String COL_FETCHED_AT = "fetched_at";
 
-  private static final long MAX_CACHE_BYTES = 150L * 1024L * 1024L;
+  private static final long MAX_CACHE_BYTES = 100L * 1024L * 1024L;
   private static final int EVICT_CHECK_INTERVAL = 40;
 
   @NonNull
@@ -39,12 +40,13 @@ final class UsgsTileCacheDb extends SQLiteOpenHelper
   public void onCreate(@NonNull SQLiteDatabase db)
   {
     db.execSQL("CREATE TABLE " + TABLE_TILES + " ("
+               + COL_LAYER + " TEXT NOT NULL, "
                + COL_Z + " INTEGER NOT NULL, "
                + COL_X + " INTEGER NOT NULL, "
                + COL_Y + " INTEGER NOT NULL, "
                + COL_DATA + " BLOB NOT NULL, "
                + COL_FETCHED_AT + " INTEGER NOT NULL, "
-               + "PRIMARY KEY (" + COL_Z + ", " + COL_X + ", " + COL_Y + "))");
+               + "PRIMARY KEY (" + COL_LAYER + ", " + COL_Z + ", " + COL_X + ", " + COL_Y + "))");
     db.execSQL("CREATE INDEX idx_tiles_fetched_at ON " + TABLE_TILES + "(" + COL_FETCHED_AT + ")");
   }
 
@@ -56,15 +58,15 @@ final class UsgsTileCacheDb extends SQLiteOpenHelper
   }
 
   @Nullable
-  synchronized byte[] getTile(int z, int x, int y)
+  synchronized byte[] getTile(@NonNull String layerId, int z, int x, int y)
   {
     Cursor cursor = null;
     try
     {
       SQLiteDatabase db = getReadableDatabase();
       cursor = db.query(TABLE_TILES, new String[] { COL_DATA },
-                        COL_Z + "=? AND " + COL_X + "=? AND " + COL_Y + "=?",
-                        new String[] { String.valueOf(z), String.valueOf(x), String.valueOf(y) },
+                        COL_LAYER + "=? AND " + COL_Z + "=? AND " + COL_X + "=? AND " + COL_Y + "=?",
+                        new String[] { layerId, String.valueOf(z), String.valueOf(x), String.valueOf(y) },
                         null, null, null, "1");
       if (cursor != null && cursor.moveToFirst())
         return cursor.getBlob(0);
@@ -81,12 +83,13 @@ final class UsgsTileCacheDb extends SQLiteOpenHelper
     return null;
   }
 
-  synchronized void putTile(int z, int x, int y, @NonNull byte[] data)
+  synchronized void putTile(@NonNull String layerId, int z, int x, int y, @NonNull byte[] data)
   {
     try
     {
       SQLiteDatabase db = getWritableDatabase();
       ContentValues cv = new ContentValues();
+      cv.put(COL_LAYER, layerId);
       cv.put(COL_Z, z);
       cv.put(COL_X, x);
       cv.put(COL_Y, y);

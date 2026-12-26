@@ -1275,6 +1275,24 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     if (mSatelliteOverlay == null)
       return;
+    if (enabled)
+    {
+      if (!SatelliteManager.hasSaved3dMode(this))
+      {
+        final Framework.Params3dMode current3d = new Framework.Params3dMode();
+        Framework.nativeGet3dMode(current3d);
+        SatelliteManager.save3dMode(this, current3d.enabled, current3d.buildings);
+        if (current3d.enabled)
+          Framework.nativeSet3dMode(false, false);
+      }
+    }
+    else if (SatelliteManager.hasSaved3dMode(this))
+    {
+      final boolean savedEnabled = SatelliteManager.getSaved3dEnabled(this);
+      final boolean savedBuildings = SatelliteManager.getSaved3dBuildings(this);
+      SatelliteManager.clearSaved3dMode(this);
+      Framework.nativeSet3dMode(savedEnabled, savedBuildings);
+    }
     mSatelliteOverlay.setOpacityPercent(opacityPercent);
     mSatelliteOverlay.setVisibility(enabled ? View.VISIBLE : View.GONE);
     Framework.nativeSetViewportListener(enabled ? mViewportListener : null);

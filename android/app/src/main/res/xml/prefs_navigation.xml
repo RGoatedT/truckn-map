@@ -93,6 +93,21 @@
   <PreferenceCategory
     android:title="@string/pref_satellite_category">
     <ListPreference
+      android:key="@string/pref_satellite_provider"
+      android:persistent="false"
+      android:entries="@array/satellite_provider_entries"
+      android:entryValues="@array/satellite_provider_values"
+      android:summary="%s"
+      android:title="@string/pref_satellite_provider_title"
+      app:singleLineTitle="false" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_satellite_labels"
+      android:persistent="false"
+      android:title="@string/pref_satellite_labels_title"
+      android:summary="@string/pref_satellite_labels_summary"
+      android:widgetLayout="@layout/preference_switch"
+      app:singleLineTitle="false" />
+    <ListPreference
       android:key="@string/pref_satellite_opacity"
       android:persistent="false"
       android:entries="@array/satellite_opacity_entries"

@@ -101,14 +101,28 @@
     <item>4</item>
   </string-array>
 
+  <string-array name="satellite_provider_entries">
+    <item>@string/pref_satellite_provider_esri</item>
+    <item>@string/pref_satellite_provider_arkansas</item>
+    <item>@string/pref_satellite_provider_usgs</item>
+  </string-array>
+
+  <string-array name="satellite_provider_values" translatable="false">
+    <item>esri_hybrid</item>
+    <item>arkansas_9in</item>
+    <item>usgs</item>
+  </string-array>
+
   <string-array name="satellite_opacity_entries">
-    <item>@string/pref_satellite_opacity_hybrid</item>
+    <item>@string/pref_satellite_opacity_full</item>
     <item>@string/pref_satellite_opacity_strong</item>
+    <item>@string/pref_satellite_opacity_hybrid</item>
   </string-array>
 
   <string-array name="satellite_opacity_values" translatable="false">
+    <item>100</item>
+    <item>85</item>
     <item>70</item>
-    <item>88</item>
   </string-array>
 
 </resources>

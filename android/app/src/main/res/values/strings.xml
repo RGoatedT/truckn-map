@@ -1125,16 +1125,28 @@
     <string name="traffic_error_offline">Traffic unavailable — using offline routes</string>
     <string name="traffic_route_too_long">Route too long for area traffic check</string>
 
-    <!-- Custom Fork: Opt-in USGS Satellite Imagery -->
-    <string name="button_layer_satellite">Satellite (US)</string>
-    <string name="pref_satellite_category">Satellite Imagery (USGS)</string>
+    <!-- Custom Fork: Opt-in Multi-Provider Satellite Imagery -->
+    <string name="button_layer_satellite">Satellite</string>
+    <string name="pref_satellite_category">Satellite Imagery</string>
+    <string name="pref_satellite_provider" translatable="false">satellite_provider</string>
+    <string name="pref_satellite_provider_title">Satellite imagery source</string>
+    <string name="pref_satellite_provider_esri">Esri World Imagery (Sharp, worldwide)</string>
+    <string name="pref_satellite_provider_arkansas">Arkansas 9-inch (2023) + Esri outside AR</string>
+    <string name="pref_satellite_provider_usgs">USGS Imagery (US only, max zoom 16)</string>
+    <string name="pref_satellite_labels" translatable="false">satellite_labels_enabled</string>
+    <string name="pref_satellite_labels_title">Roads &amp; labels overlay</string>
+    <string name="pref_satellite_labels_summary">Show transparent road lines and place names over satellite (when opacity is 70%+)</string>
     <string name="pref_satellite_opacity" translatable="false">satellite_opacity_percent</string>
     <string name="pref_satellite_opacity_title">Satellite overlay opacity</string>
-    <string name="pref_satellite_opacity_hybrid">Hybrid (70% — roads &amp; labels clearer)</string>
-    <string name="pref_satellite_opacity_strong">Strong (88% — richer imagery)</string>
+    <string name="pref_satellite_opacity_full">100% — Full crisp satellite (Recommended)</string>
+    <string name="pref_satellite_opacity_strong">85% — Rich imagery, faint map</string>
+    <string name="pref_satellite_opacity_hybrid">70% — See offline map underneath</string>
     <string name="pref_satellite_clear_cache" translatable="false">satellite_clear_cache</string>
     <string name="pref_satellite_clear_cache_title">Clear satellite tile cache</string>
-    <string name="pref_satellite_cache_size">Cached on device: %.1f MB (USGS US imagery, off by default)</string>
+    <string name="pref_satellite_cache_size">Cached on device: %1$.1f MB • %2$s (off by default)</string>
+    <string name="pref_satellite_credit_esri">Esri, Vantor, Earthstar Geographics</string>
+    <string name="pref_satellite_credit_arkansas">Arkansas GIS Office (2023) / Esri</string>
+    <string name="pref_satellite_credit_usgs">USGS The National Map</string>
     <string name="pref_satellite_cache_cleared">Satellite tile cache cleared</string>
 
     <!-- Custom Fork: Semi Truck / Work Mode -->

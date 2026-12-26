@@ -154,6 +154,21 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
 
   private void initSatelliteCallbacks()
   {
+    final ListPreference providerPref = getPreference(getString(R.string.pref_satellite_provider));
+    providerPref.setValue(SatelliteManager.getProvider(requireContext()));
+    providerPref.setOnPreferenceChangeListener((preference, newValue) -> {
+      SatelliteManager.setProvider(requireContext(), (String) newValue);
+      updateSatelliteCacheSummary();
+      return true;
+    });
+
+    final TwoStatePreference labelsPref = getPreference(getString(R.string.pref_satellite_labels));
+    labelsPref.setChecked(SatelliteManager.isLabelsEnabled(requireContext()));
+    labelsPref.setOnPreferenceChangeListener((preference, newValue) -> {
+      SatelliteManager.setLabelsEnabled(requireContext(), Boolean.TRUE.equals(newValue));
+      return true;
+    });
+
     final ListPreference opacityPref = getPreference(getString(R.string.pref_satellite_opacity));
     opacityPref.setValue(String.valueOf(SatelliteManager.getOpacityPercent(requireContext())));
     opacityPref.setOnPreferenceChangeListener((preference, newValue) -> {
@@ -167,7 +182,15 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
   {
     final Preference clearPref = getPreference(getString(R.string.pref_satellite_clear_cache));
     final double sizeMb = UsgsTileProvider.getInstance(requireContext()).getCacheSizeBytes() / (1024.0 * 1024.0);
-    clearPref.setSummary(getString(R.string.pref_satellite_cache_size, sizeMb));
+    final String provider = SatelliteManager.getProvider(requireContext());
+    final String credit;
+    if (SatelliteManager.PROVIDER_ARKANSAS_9IN.equals(provider))
+      credit = getString(R.string.pref_satellite_credit_arkansas);
+    else if (SatelliteManager.PROVIDER_USGS.equals(provider))
+      credit = getString(R.string.pref_satellite_credit_usgs);
+    else
+      credit = getString(R.string.pref_satellite_credit_esri);
+    clearPref.setSummary(getString(R.string.pref_satellite_cache_size, sizeMb, credit));
   }
 
   private void updateVoiceInstructionsPrefsSummary()

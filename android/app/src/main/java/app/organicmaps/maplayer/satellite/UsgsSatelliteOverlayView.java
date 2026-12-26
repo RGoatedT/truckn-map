@@ -19,17 +19,23 @@ public class UsgsSatelliteOverlayView extends View
 {
   private static final int TILE_SIZE = 256;
   private static final int MIN_ZOOM = 1;
-  private static final int MAX_USGS_ZOOM = 16;
-  private static final int MAX_TILES_PER_FRAME = 64;
-  private static final int MAX_PARENT_FALLBACK_LEVELS = 3;
+  private static final int MAX_TILES_PER_FRAME = 144;
+  private static final int MAX_PARENT_FALLBACK_LEVELS = 5;
+  private static final int MIN_OPACITY_FOR_HYBRID_LABELS = 60;
+  private static final int MAX_PERSPECTIVE_RETRIES = 12;
+  private static final long PERSPECTIVE_RETRY_DELAY_MS = 80L;
   private static final double LN2 = Math.log(2.0);
 
-  private final Paint mPaint = new Paint();
+  private final Paint mBasePaint = new Paint();
+  private final Paint mOverlayPaint = new Paint();
   private final Matrix mMatrix = new Matrix();
   private final Path mClipPath = new Path();
   private final float[] mSrcPts = new float[6];
   private final float[] mDstPts = new float[6];
   private final Runnable mInvalidateRunnable = this::invalidate;
+  private final Runnable mPerspectiveRetryRunnable = this::invalidate;
+  private int mOpacityPercent = SatelliteManager.DEFAULT_OPACITY_PERCENT;
+  private int mPerspectiveRetries = 0;
   @Nullable
   private UsgsTileProvider mTileProvider;
 
@@ -53,8 +59,12 @@ public class UsgsSatelliteOverlayView extends View
 
   private void init(@NonNull Context context)
   {
-    mPaint.setFilterBitmap(true);
-    mPaint.setAntiAlias(false);
+    mBasePaint.setFilterBitmap(true);
+    mBasePaint.setAntiAlias(false);
+    mBasePaint.setDither(true);
+    mOverlayPaint.setFilterBitmap(true);
+    mOverlayPaint.setAntiAlias(false);
+    mOverlayPaint.setAlpha(255);
     setOpacityPercent(SatelliteManager.getOpacityPercent(context));
     setClickable(false);
     setFocusable(false);
@@ -64,10 +74,17 @@ public class UsgsSatelliteOverlayView extends View
 
   public void setOpacityPercent(int opacityPercent)
   {
-    int clamped = Math.max(SatelliteManager.MIN_OPACITY_PERCENT,
-                           Math.min(SatelliteManager.MAX_OPACITY_PERCENT, opacityPercent));
-    mPaint.setAlpha(Math.round(clamped * 255f / 100f));
+    mOpacityPercent = Math.max(SatelliteManager.MIN_OPACITY_PERCENT,
+                               Math.min(SatelliteManager.MAX_OPACITY_PERCENT, opacityPercent));
+    mBasePaint.setAlpha(Math.round(mOpacityPercent * 255f / 100f));
     invalidate();
+  }
+
+  @Override
+  protected void onDetachedFromWindow()
+  {
+    removeCallbacks(mPerspectiveRetryRunnable);
+    super.onDetachedFromWindow();
   }
 
   @Override
@@ -82,9 +99,18 @@ public class UsgsSatelliteOverlayView extends View
     if (proj == null || proj.length < 11)
       return;
 
-    // Skip flat 2D raster overlay when 3D perspective tilt is active.
+    // Wait briefly if Drape is mid-transition out of 3D perspective tilt.
     if (proj[10] > 0.5)
+    {
+      if (mPerspectiveRetries < MAX_PERSPECTIVE_RETRIES)
+      {
+        mPerspectiveRetries++;
+        removeCallbacks(mPerspectiveRetryRunnable);
+        postDelayed(mPerspectiveRetryRunnable, PERSPECTIVE_RETRY_DELAY_MS);
+      }
       return;
+    }
+    mPerspectiveRetries = 0;
 
     final double p0x = proj[0];
     final double p0y = proj[1];
@@ -101,8 +127,36 @@ public class UsgsSatelliteOverlayView extends View
     if (pxPerDeg <= 1e-6)
       return;
 
+    final String provider = SatelliteManager.getProvider(context);
+    final String baseLayer = UsgsTileProvider.baseLayerForProvider(provider);
+    final int baseMaxZ = UsgsTileProvider.maxNativeZoomForLayer(baseLayer);
+
+    // Pass 1: Base satellite imagery (drawn at user opacity; 100% opaque by default).
+    drawTiledLayer(canvas, baseLayer, baseMaxZ, mBasePaint, true,
+                   p0x, p0y, ax, ay, bx, by, minGx, minGy, maxGx, maxGy, pxPerDeg);
+
+    // Pass 2 & 3: Transparent roads and place labels stacked above satellite (Google Hybrid style).
+    if (SatelliteManager.isLabelsEnabled(context) && mOpacityPercent >= MIN_OPACITY_FOR_HYBRID_LABELS)
+    {
+      drawTiledLayer(canvas, UsgsTileProvider.LAYER_ESRI_ROADS, UsgsTileProvider.MAX_ZOOM_ESRI_REF,
+                     mOverlayPaint, false,
+                     p0x, p0y, ax, ay, bx, by, minGx, minGy, maxGx, maxGy, pxPerDeg);
+      drawTiledLayer(canvas, UsgsTileProvider.LAYER_ESRI_LABELS, UsgsTileProvider.MAX_ZOOM_ESRI_REF,
+                     mOverlayPaint, false,
+                     p0x, p0y, ax, ay, bx, by, minGx, minGy, maxGx, maxGy, pxPerDeg);
+    }
+  }
+
+  private void drawTiledLayer(@NonNull Canvas canvas, @NonNull String layerId, int maxNativeZoom,
+                              @NonNull Paint paint, boolean useParentFallback,
+                              double p0x, double p0y, double ax, double ay, double bx, double by,
+                              double minGx, double minGy, double maxGx, double maxGy, double pxPerDeg)
+  {
+    if (mTileProvider == null)
+      return;
+
     final int desiredZ = (int) Math.floor(Math.log((360.0 * pxPerDeg) / TILE_SIZE) / LN2);
-    int tileZ = Math.max(MIN_ZOOM, Math.min(MAX_USGS_ZOOM, desiredZ));
+    int tileZ = Math.max(MIN_ZOOM, Math.min(maxNativeZoom, desiredZ));
 
     int n = 1 << tileZ;
     int xMin = clampInt((int) Math.floor(((minGx + 180.0) / 360.0) * n), 0, n - 1);
@@ -143,7 +197,7 @@ public class UsgsSatelliteOverlayView extends View
         mDstPts[4] = blx;
         mDstPts[5] = bly;
 
-        final Bitmap bmp = mTileProvider.getCachedOrFetch(tileZ, tx, ty, mInvalidateRunnable);
+        final Bitmap bmp = mTileProvider.getCachedOrFetch(layerId, tileZ, tx, ty, mInvalidateRunnable);
         if (bmp != null && !bmp.isRecycled())
         {
           mSrcPts[0] = 0f;
@@ -153,19 +207,20 @@ public class UsgsSatelliteOverlayView extends View
           mSrcPts[4] = 0f;
           mSrcPts[5] = bmp.getHeight();
           mMatrix.setPolyToPoly(mSrcPts, 0, mDstPts, 0, 3);
-          canvas.drawBitmap(bmp, mMatrix, mPaint);
+          canvas.drawBitmap(bmp, mMatrix, paint);
         }
-        else
+        else if (useParentFallback)
         {
           final float brx = (float) (p0x + gx1 * ax + gyBottom * bx);
           final float bry = (float) (p0y + gx1 * ay + gyBottom * by);
-          drawParentFallback(canvas, tileZ, tx, ty, tlx, tly, trx, tryY, brx, bry, blx, bly);
+          drawParentFallback(canvas, layerId, paint, tileZ, tx, ty, tlx, tly, trx, tryY, brx, bry, blx, bly);
         }
       }
     }
   }
 
-  private void drawParentFallback(@NonNull Canvas canvas, int tileZ, int tx, int ty,
+  private void drawParentFallback(@NonNull Canvas canvas, @NonNull String layerId, @NonNull Paint paint,
+                                  int tileZ, int tx, int ty,
                                   float tlx, float tly, float trx, float tryY,
                                   float brx, float bry, float blx, float bly)
   {
@@ -178,7 +233,7 @@ public class UsgsSatelliteOverlayView extends View
       final int shift = tileZ - pz;
       final int px = tx >> shift;
       final int py = ty >> shift;
-      final Bitmap parentBmp = mTileProvider.getFromMemoryCacheOnly(pz, px, py);
+      final Bitmap parentBmp = mTileProvider.getFromMemoryCacheOnly(layerId, pz, px, py);
       if (parentBmp == null || parentBmp.isRecycled())
         continue;
 
@@ -207,7 +262,7 @@ public class UsgsSatelliteOverlayView extends View
 
       canvas.save();
       canvas.clipPath(mClipPath);
-      canvas.drawBitmap(parentBmp, mMatrix, mPaint);
+      canvas.drawBitmap(parentBmp, mMatrix, paint);
       canvas.restore();
       return;
     }

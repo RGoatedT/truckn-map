@@ -164,6 +164,8 @@ public class Framework
   }
 
   public static native void nativeClearApiPoints();
+  public static native void nativeSetTrafficIncidentPoints(@NonNull double[] latLons, @NonNull String[] titles,
+                                                           @NonNull String[] styles);
 
   @NonNull
   public static native @RequestType int nativeParseAndSetApiUrl(String url);

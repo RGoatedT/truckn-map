@@ -15,10 +15,13 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
@@ -29,7 +32,8 @@ import org.json.JSONObject;
  * - Off by default; makes zero network requests unless opted in with a user-provided API key.
  * - Rounds the bounding box outward to 0.05 degree grid cells with padding so exact start/end
  *   coordinates are never sent to TomTom.
- * - Matches returned incidents to each candidate route strictly on-device.
+ * - Matches returned incidents to each candidate route strictly on-device and keeps full
+ *   incident details so Truckn Map can display tappable pins and an ordered incident list.
  */
 public final class TomTomTrafficClient
 {
@@ -53,6 +57,119 @@ public final class TomTomTrafficClient
     NETWORK_ERROR
   }
 
+  public static final class IncidentDetail
+  {
+    public final double lat;
+    public final double lon;
+    public final int iconCategory;
+    public final int magnitude;
+    public final int delaySeconds;
+    public final double lengthMeters;
+    public final double distanceAlongRouteMeters;
+    @NonNull
+    public final List<String> roadNumbers;
+    @Nullable
+    public final String from;
+    @Nullable
+    public final String to;
+    @Nullable
+    public final String startTime;
+    @Nullable
+    public final String endTime;
+    @NonNull
+    public final List<String> eventDescriptions;
+    @Nullable
+    public final String summary;
+
+    IncidentDetail(double lat, double lon, int iconCategory, int magnitude, int delaySeconds,
+                   double lengthMeters, double distanceAlongRouteMeters, @NonNull List<String> roadNumbers,
+                   @Nullable String from, @Nullable String to, @Nullable String startTime,
+                   @Nullable String endTime, @NonNull List<String> eventDescriptions, @Nullable String summary)
+    {
+      this.lat = lat;
+      this.lon = lon;
+      this.iconCategory = iconCategory;
+      this.magnitude = magnitude;
+      this.delaySeconds = delaySeconds;
+      this.lengthMeters = lengthMeters;
+      this.distanceAlongRouteMeters = distanceAlongRouteMeters;
+      this.roadNumbers = roadNumbers;
+      this.from = from;
+      this.to = to;
+      this.startTime = startTime;
+      this.endTime = endTime;
+      this.eventDescriptions = eventDescriptions;
+      this.summary = summary;
+    }
+
+    @NonNull
+    public String getCategoryLabel()
+    {
+      switch (iconCategory)
+      {
+      case 1: return "Accident";
+      case 2: return "Fog";
+      case 3: return "Dangerous Conditions";
+      case 4: return "Rain";
+      case 5: return "Ice";
+      case 6: return "Traffic Jam";
+      case 7: return "Lane Closed";
+      case 8: return "Road Closed";
+      case 9: return "Road Works";
+      case 10: return "High Wind";
+      case 11: return "Flooding";
+      case 14: return "Broken Down Vehicle";
+      default: return "Traffic Incident";
+      }
+    }
+
+    @NonNull
+    public String getSeverityLabel()
+    {
+      switch (magnitude)
+      {
+      case 1: return "Minor";
+      case 2: return "Moderate";
+      case 3: return "Major";
+      case 4: return "Closure / Indefinite";
+      default: return "Unknown";
+      }
+    }
+
+    /**
+     * Returns an ApiMarkPoint style name mapped by CoMaps's GetSupportedStyle() to
+     * BookmarkRed, BookmarkOrange, or BookmarkYellow.
+     */
+    @NonNull
+    public String getPinStyle()
+    {
+      if (iconCategory == 1 || iconCategory == 8 || magnitude >= 3)
+        return "placemark-red";
+      if (iconCategory == 7 || iconCategory == 9 || magnitude == 2 || delaySeconds >= 300)
+        return "placemark-orange";
+      return "placemark-yellow";
+    }
+
+    public int getAccentColorInt()
+    {
+      String style = getPinStyle();
+      if ("placemark-red".equals(style))
+        return 0xFFC62828;
+      if ("placemark-orange".equals(style))
+        return 0xFFEF6C00;
+      return 0xFFC79100;
+    }
+
+    @NonNull
+    public String getPinTitle()
+    {
+      String cat = getCategoryLabel();
+      if (!roadNumbers.isEmpty())
+        return cat + " • " + roadNumbers.get(0);
+      return cat;
+    }
+  }
+
   public static final class RouteTrafficSummary
   {
     public final int routeIndex;
@@ -61,15 +178,18 @@ public final class TomTomTrafficClient
     public final int maxMagnitude;
     @Nullable
     public final String topIncidentSummary;
+    @NonNull
+    public final List<IncidentDetail> incidents;
 
     RouteTrafficSummary(int routeIndex, int delaySeconds, int incidentCount, int maxMagnitude,
-                        @Nullable String topIncidentSummary)
+                        @Nullable String topIncidentSummary, @NonNull List<IncidentDetail> incidents)
     {
       this.routeIndex = routeIndex;
       this.delaySeconds = delaySeconds;
       this.incidentCount = incidentCount;
       this.maxMagnitude = maxMagnitude;
       this.topIncidentSummary = topIncidentSummary;
+      this.incidents = incidents;
     }
   }
 
@@ -107,17 +227,54 @@ public final class TomTomTrafficClient
   private static final class Incident
   {
     final double[] latLons;
+    final double markerLat;
+    final double markerLon;
+    final int iconCategory;
     final int delaySeconds;
     final int magnitude;
+    final double lengthMeters;
+    @NonNull
+    final List<String> roadNumbers;
+    @Nullable
+    final String from;
+    @Nullable
+    final String to;
+    @Nullable
+    final String startTime;
+    @Nullable
+    final String endTime;
+    @NonNull
+    final List<String> eventDescriptions;
     @Nullable
     final String summary;
 
-    Incident(double[] latLons, int delaySeconds, int magnitude, @Nullable String summary)
+    Incident(double[] latLons, double markerLat, double markerLon, int iconCategory, int delaySeconds,
+             int magnitude, double lengthMeters, @NonNull List<String> roadNumbers, @Nullable String from,
+             @Nullable String to, @Nullable String startTime, @Nullable String endTime,
+             @NonNull List<String> eventDescriptions, @Nullable String summary)
     {
       this.latLons = latLons;
+      this.markerLat = markerLat;
+      this.markerLon = markerLon;
+      this.iconCategory = iconCategory;
       this.delaySeconds = delaySeconds;
       this.magnitude = magnitude;
+      this.lengthMeters = lengthMeters;
+      this.roadNumbers = roadNumbers;
+      this.from = from;
+      this.to = to;
+      this.startTime = startTime;
+      this.endTime = endTime;
+      this.eventDescriptions = eventDescriptions;
       this.summary = summary;
+    }
+
+    @NonNull
+    IncidentDetail toDetail(double distanceAlongRouteMeters)
+    {
+      return new IncidentDetail(markerLat, markerLon, iconCategory, magnitude, delaySeconds, lengthMeters,
+                                distanceAlongRouteMeters, roadNumbers, from, to, startTime, endTime,
+                                eventDescriptions, summary);
     }
   }
 
@@ -240,7 +397,8 @@ public final class TomTomTrafficClient
     try
     {
       String fields = "{incidents{type,geometry{type,coordinates},"
-                      + "properties{iconCategory,magnitudeOfDelay,delay,roadNumbers,from,to,events{description}}}}";
+                      + "properties{iconCategory,magnitudeOfDelay,delay,length,startTime,endTime,"
+                      + "roadNumbers,from,to,events{description,code}}}}";
       String urlStr = "https://api.tomtom.com/traffic/services/5/incidentDetails"
                       + "?key=" + URLEncoder.encode(apiKey, "UTF-8")
                       + "&bbox=" + URLEncoder.encode(bbox, "UTF-8")
@@ -310,12 +468,75 @@ public final class TomTomTrafficClient
       if (latLons.length < 2)
         continue;
 
+      int pointCount = latLons.length / 2;
+      int midIdx = (pointCount / 2) * 2;
+      double markerLat = latLons[midIdx];
+      double markerLon = latLons[midIdx + 1];
+
+      int iconCategory = props.optInt("iconCategory", 0);
       int delay = Math.max(0, props.optInt("delay", 0));
       int magnitude = props.optInt("magnitudeOfDelay", 0);
-      String summary = buildSummary(props);
-      out.add(new Incident(latLons, delay, magnitude, summary));
+      double lengthMeters = Math.max(0.0, props.optDouble("length", 0.0));
+      if (Double.isNaN(lengthMeters) || Double.isInfinite(lengthMeters))
+        lengthMeters = 0.0;
+
+      List<String> roadNumbers = extractRoadNumbers(props);
+      String from = nonEmptyOrNull(props.optString("from", ""));
+      String to = nonEmptyOrNull(props.optString("to", ""));
+      String startTime = nonEmptyOrNull(props.optString("startTime", ""));
+      String endTime = nonEmptyOrNull(props.optString("endTime", ""));
+      List<String> eventDescriptions = extractEventDescriptions(props);
+      String summary = buildSummary(roadNumbers, eventDescriptions, from);
+
+      out.add(new Incident(latLons, markerLat, markerLon, iconCategory, delay, magnitude, lengthMeters,
+                           roadNumbers, from, to, startTime, endTime, eventDescriptions, summary));
     }
     return out;
+  }
+
+  @Nullable
+  private static String nonEmptyOrNull(@Nullable String s)
+  {
+    if (s == null)
+      return null;
+    String trimmed = s.trim();
+    return (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed)) ? null : trimmed;
+  }
+
+  @NonNull
+  private static List<String> extractRoadNumbers(@NonNull JSONObject props)
+  {
+    List<String> out = new ArrayList<>();
+    JSONArray roads = props.optJSONArray("roadNumbers");
+    if (roads == null)
+      return out;
+    for (int i = 0; i < roads.length(); i++)
+    {
+      String r = nonEmptyOrNull(roads.optString(i, ""));
+      if (r != null && !out.contains(r))
+        out.add(r);
+    }
+    return out;
+  }
+
+  @NonNull
+  private static List<String> extractEventDescriptions(@NonNull JSONObject props)
+  {
+    Set<String> unique = new LinkedHashSet<>();
+    JSONArray events = props.optJSONArray("events");
+    if (events != null)
+    {
+      for (int i = 0; i < events.length(); i++)
+      {
+        JSONObject ev = events.optJSONObject(i);
+        if (ev == null)
+          continue;
+        String desc = nonEmptyOrNull(ev.optString("description", ""));
+        if (desc != null)
+          unique.add(desc);
+      }
+    }
+    return new ArrayList<>(unique);
   }
 
   @NonNull
@@ -363,29 +584,15 @@ public final class TomTomTrafficClient
   }
 
   @Nullable
-  private static String buildSummary(@NonNull JSONObject props)
+  private static String buildSummary(@NonNull List<String> roadNumbers, @NonNull List<String> eventDescriptions,
+                                     @Nullable String from)
   {
     StringBuilder sb = new StringBuilder();
-    JSONArray roads = props.optJSONArray("roadNumbers");
-    if (roads != null && roads.length() > 0)
-    {
-      String r = roads.optString(0, "");
-      if (!TextUtils.isEmpty(r))
-        sb.append(r).append(": ");
-    }
-    JSONArray events = props.optJSONArray("events");
-    if (events != null && events.length() > 0)
-    {
-      JSONObject ev = events.optJSONObject(0);
-      if (ev != null)
-      {
-        String desc = ev.optString("description", "");
-        if (!TextUtils.isEmpty(desc))
-          sb.append(desc);
-      }
-    }
-    String from = props.optString("from", "");
-    if (!TextUtils.isEmpty(from))
+    if (!roadNumbers.isEmpty())
+      sb.append(roadNumbers.get(0)).append(": ");
+    if (!eventDescriptions.isEmpty())
+      sb.append(eventDescriptions.get(0));
+    if (from != null)
     {
       if (sb.length() > 0)
         sb.append(" near ");
@@ -401,15 +608,18 @@ public final class TomTomTrafficClient
     Map<Integer, RouteTrafficSummary> map = new HashMap<>();
     for (AlternativeRouteInfo route : routes)
     {
+      double[] cumulativeMeters = computeCumulativeDistances(route.latLons);
       int totalDelay = 0;
       int count = 0;
       int maxMag = 0;
       int bestIncidentScore = -1;
       String topSummary = null;
+      List<IncidentDetail> matched = new ArrayList<>();
 
       for (Incident inc : incidents)
       {
-        if (!incidentNearRoute(inc.latLons, route.latLons))
+        double distAlong = findDistanceAlongRouteMeters(inc.latLons, route.latLons, cumulativeMeters);
+        if (distAlong < 0.0)
           continue;
         count++;
         totalDelay += inc.delaySeconds;
@@ -421,34 +631,68 @@ public final class TomTomTrafficClient
           bestIncidentScore = score;
           topSummary = inc.summary;
         }
+        matched.add(inc.toDetail(distAlong));
       }
 
-      map.put(route.index, new RouteTrafficSummary(route.index, totalDelay, count, maxMag, topSummary));
+      Collections.sort(matched, Comparator.comparingDouble(a -> a.distanceAlongRouteMeters));
+      map.put(route.index, new RouteTrafficSummary(route.index, totalDelay, count, maxMag, topSummary, matched));
     }
     return map;
   }
 
-  private static boolean incidentNearRoute(@NonNull double[] incLatLons, @NonNull double[] routeLatLons)
+  @NonNull
+  private static double[] computeCumulativeDistances(@NonNull double[] routeLatLons)
+  {
+    int count = routeLatLons.length / 2;
+    double[] cum = new double[count];
+    for (int i = 1; i < count; i++)
+    {
+      cum[i] = cum[i - 1] + approxMeters(routeLatLons[(i - 1) * 2], routeLatLons[(i - 1) * 2 + 1],
+                                         routeLatLons[i * 2], routeLatLons[i * 2 + 1]);
+    }
+    return cum;
+  }
+
+  /**
+   * Returns approximate distance along route in meters if the incident lies within
+   * {@link #MATCH_THRESHOLD_METERS}, or -1.0 otherwise.
+   */
+  private static double findDistanceAlongRouteMeters(@NonNull double[] incLatLons, @NonNull double[] routeLatLons,
+                                                     @NonNull double[] cumulativeMeters)
   {
     if (routeLatLons.length < 4)
-      return false;
+      return -1.0;
+
+    double bestDistAlong = -1.0;
+    double bestPerp = Double.MAX_VALUE;
+
     for (int i = 0; i + 1 < incLatLons.length; i += 2)
     {
       double pLat = incLatLons[i];
       double pLon = incLatLons[i + 1];
       for (int j = 0; j + 3 < routeLatLons.length; j += 2)
       {
-        if (pointToSegmentMeters(pLat, pLon, routeLatLons[j], routeLatLons[j + 1], routeLatLons[j + 2],
-                                 routeLatLons[j + 3])
-            <= MATCH_THRESHOLD_METERS)
-          return true;
+        int segIdx = j / 2;
+        double aLat = routeLatLons[j];
+        double aLon = routeLatLons[j + 1];
+        double bLat = routeLatLons[j + 2];
+        double bLon = routeLatLons[j + 3];
+        double t = projectParameter(pLat, pLon, aLat, aLon, bLat, bLon);
+        double perp = pointToSegmentMetersAtT(pLat, pLon, aLat, aLon, bLat, bLon, t);
+        if (perp <= MATCH_THRESHOLD_METERS && perp < bestPerp)
+        {
+          bestPerp = perp;
+          double segLen = (segIdx + 1 < cumulativeMeters.length)
+                              ? (cumulativeMeters[segIdx + 1] - cumulativeMeters[segIdx])
+                              : 0.0;
+          bestDistAlong = cumulativeMeters[segIdx] + t * segLen;
+        }
       }
     }
-    return false;
+    return bestDistAlong;
   }
 
-  private static double pointToSegmentMeters(double pLat, double pLon, double aLat, double aLon, double bLat,
-                                             double bLon)
+  private static double projectParameter(double pLat, double pLon, double aLat, double aLon, double bLat, double bLon)
   {
     double refLatRad = Math.toRadians((aLat + bLat) * 0.5);
     double mPerDegLat = 111320.0;
@@ -462,17 +706,38 @@ public final class TomTomTrafficClient
     double dx = bx - ax;
     double dy = by - ay;
     double lenSq = dx * dx + dy * dy;
-    double t = 0.0;
-    if (lenSq > 1e-6)
-    {
-      t = -(ax * dx + ay * dy) / lenSq;
-      if (t < 0.0)
-        t = 0.0;
-      else if (t > 1.0)
-        t = 1.0;
-    }
-    double cx = ax + t * dx;
-    double cy = ay + t * dy;
+    if (lenSq <= 1e-6)
+      return 0.0;
+    double t = -(ax * dx + ay * dy) / lenSq;
+    if (t < 0.0)
+      return 0.0;
+    if (t > 1.0)
+      return 1.0;
+    return t;
+  }
+
+  private static double pointToSegmentMetersAtT(double pLat, double pLon, double aLat, double aLon, double bLat,
+                                                double bLon, double t)
+  {
+    double refLatRad = Math.toRadians((aLat + bLat) * 0.5);
+    double mPerDegLat = 111320.0;
+    double mPerDegLon = 111320.0 * Math.cos(refLatRad);
+
+    double ax = (aLon - pLon) * mPerDegLon;
+    double ay = (aLat - pLat) * mPerDegLat;
+    double bx = (bLon - pLon) * mPerDegLon;
+    double by = (bLat - pLat) * mPerDegLat;
+
+    double cx = ax + t * (bx - ax);
+    double cy = ay + t * (by - ay);
     return Math.sqrt(cx * cx + cy * cy);
+  }
+
+  static double approxMeters(double aLat, double aLon, double bLat, double bLon)
+  {
+    double refLatRad = Math.toRadians((aLat + bLat) * 0.5);
+    double dLat = (bLat - aLat) * 111320.0;
+    double dLon = (bLon - aLon) * 111320.0 * Math.cos(refLatRad);
+    return Math.sqrt(dLat * dLat + dLon * dLon);
   }
 }

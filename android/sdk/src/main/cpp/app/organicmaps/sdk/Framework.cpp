@@ -16,6 +16,7 @@
 #include "app/organicmaps/sdk/util/NetworkPolicy.hpp"
 #include "app/organicmaps/sdk/vulkan/android_vulkan_context_factory.hpp"
 
+#include "map/api_mark_point.hpp"
 #include "map/bookmark_helpers.hpp"
 #include "map/chart_generator.hpp"
 #include "map/everywhere_search_params.hpp"
@@ -957,6 +958,44 @@ JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_Framework_nativeGetAddress(JN
 JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeClearApiPoints(JNIEnv * env, jclass clazz)
 {
   frm()->GetBookmarkManager().GetEditSession().ClearGroup(UserMark::Type::API);
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetTrafficIncidentPoints(JNIEnv * env, jclass,
+                                                                                         jdoubleArray latLons,
+                                                                                         jobjectArray titles,
+                                                                                         jobjectArray styles)
+{
+  auto editSession = frm()->GetBookmarkManager().GetEditSession();
+  editSession.ClearGroup(UserMark::Type::API);
+
+  if (latLons == nullptr || titles == nullptr || styles == nullptr)
+    return;
+
+  jsize const titleCount = env->GetArrayLength(titles);
+  jsize const styleCount = env->GetArrayLength(styles);
+  jsize const coordCount = env->GetArrayLength(latLons);
+  if (titleCount <= 0 || styleCount != titleCount || coordCount != titleCount * 2)
+    return;
+
+  std::vector<jdouble> coords(static_cast<size_t>(coordCount));
+  env->GetDoubleArrayRegion(latLons, 0, coordCount, coords.data());
+
+  editSession.SetIsVisible(UserMark::Type::API, true);
+  for (jsize i = 0; i < titleCount; ++i)
+  {
+    double const lat = coords[static_cast<size_t>(i) * 2];
+    double const lon = coords[static_cast<size_t>(i) * 2 + 1];
+    jni::TScopedLocalRef titleRef(env, static_cast<jstring>(env->GetObjectArrayElement(titles, i)));
+    jni::TScopedLocalRef styleRef(env, static_cast<jstring>(env->GetObjectArrayElement(styles, i)));
+    std::string const title = titleRef.get() ? jni::ToNativeString(env, static_cast<jstring>(titleRef.get())) : "";
+    std::string const style =
+        styleRef.get() ? jni::ToNativeString(env, static_cast<jstring>(styleRef.get())) : "placemark-orange";
+
+    auto * mark = editSession.CreateUserMark<ApiMarkPoint>(mercator::FromLatLon(lat, lon));
+    mark->SetName(title);
+    mark->SetApiID("truckn_inc");
+    mark->SetStyle(style::GetSupportedStyle(style));
+  }
 }
 
 JNIEXPORT jint JNICALL Java_app_organicmaps_sdk_Framework_nativeParseAndSetApiUrl(JNIEnv * env, jclass clazz,

@@ -83,6 +83,8 @@ import app.organicmaps.routing.RoutingBottomMenuListener;
 import app.organicmaps.routing.RoutingErrorDialogFragment;
 import app.organicmaps.routing.RoutingPlanFragment;
 import app.organicmaps.routing.RoutingPlanInplaceController;
+import app.organicmaps.routing.traffic.TomTomIncidentOverlay;
+import app.organicmaps.routing.traffic.TomTomTrafficClient;
 import app.organicmaps.sdk.ChoosePositionMode;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
@@ -1423,6 +1425,16 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onPlacePageActivated(@NonNull PlacePageData data)
   {
+    if (data instanceof MapObject mapObject)
+    {
+      TomTomTrafficClient.IncidentDetail inc = TomTomIncidentOverlay.findIncidentAt(mapObject);
+      if (inc != null)
+      {
+        Framework.nativeDeactivatePopup();
+        TomTomIncidentOverlay.showIncidentDetailsDialog(this, inc, null);
+        return;
+      }
+    }
     // This will open the place page
     mPlacePageViewModel.setMapObject((MapObject) data);
   }
@@ -1781,6 +1793,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onNavigationCancelled()
   {
+    TomTomIncidentOverlay.clear();
     closeFloatingToolbarsAndPanels(true);
     ThemeSwitcher.INSTANCE.restart(mMapController.isRenderingActive());
     if (mRoutingPlanInplaceController == null)
@@ -1819,6 +1832,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onPlanningCancelled()
   {
+    TomTomIncidentOverlay.clear();
     closeFloatingToolbarsAndPanels(true);
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();

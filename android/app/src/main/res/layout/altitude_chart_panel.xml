@@ -44,12 +44,19 @@
       android:layout_height="wrap_content"
       android:layout_weight="1"
       android:layout_marginStart="8dp"
+      android:paddingStart="4dp"
+      android:paddingEnd="4dp"
+      android:paddingTop="4dp"
+      android:paddingBottom="4dp"
+      android:background="?selectableItemBackground"
+      android:clickable="true"
+      android:focusable="true"
       android:maxLines="1"
       android:ellipsize="end"
       android:textAppearance="@style/MwmTextAppearance.Body3"
       android:textColor="?android:textColorSecondary"
       android:visibility="gone"
-      tools:text="I-5: +8 min near Exit 42"
+      tools:text="I-40: Accident near Exit 128"
       tools:visibility="visible" />
   </LinearLayout>
 

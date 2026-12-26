@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
+import app.organicmaps.routing.traffic.TomTomIncidentOverlay;
 import app.organicmaps.routing.traffic.TomTomTrafficClient;
 import app.organicmaps.routing.traffic.TomTomTrafficPrefs;
 import app.organicmaps.sdk.Framework;
@@ -316,7 +317,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
       mTrafficStatusChip.setTextColor(secondaryText);
       stylePill(mTrafficStatusChip, Color.TRANSPARENT, secondaryText, 1);
       if (mTrafficIncidentSummary != null)
+      {
+        mTrafficIncidentSummary.setOnClickListener(null);
         UiUtils.hide(mTrafficIncidentSummary);
+      }
+      TomTomIncidentOverlay.clear();
       return;
     }
 
@@ -326,7 +331,10 @@ final class RoutingBottomMenuController implements View.OnClickListener
       mTrafficStatusChip.setTextColor(secondaryText);
       stylePill(mTrafficStatusChip, Color.TRANSPARENT, secondaryText, 1);
       if (mTrafficIncidentSummary != null)
+      {
+        mTrafficIncidentSummary.setOnClickListener(null);
         UiUtils.hide(mTrafficIncidentSummary);
+      }
       return;
     }
 
@@ -351,7 +359,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
         mTrafficStatusChip.setTextColor(green);
         stylePill(mTrafficStatusChip, Color.TRANSPARENT, green, 1);
         if (mTrafficIncidentSummary != null)
+        {
+          mTrafficIncidentSummary.setOnClickListener(null);
           UiUtils.hide(mTrafficIncidentSummary);
+        }
+        TomTomIncidentOverlay.clear();
       }
       else
       {
@@ -363,19 +375,17 @@ final class RoutingBottomMenuController implements View.OnClickListener
         mTrafficStatusChip.setText(label);
         mTrafficStatusChip.setTextColor(badgeColor);
         stylePill(mTrafficStatusChip, Color.TRANSPARENT, badgeColor, 1);
+        TomTomIncidentOverlay.showIncidents(summary.incidents);
         if (mTrafficIncidentSummary != null)
         {
-          if (!TextUtils.isEmpty(summary.topIncidentSummary))
-          {
-            mTrafficIncidentSummary.setText(summary.topIncidentSummary);
-            UiUtils.show(mTrafficIncidentSummary);
-          }
-          else
-          {
-            mTrafficIncidentSummary.setText(
-                mContext.getString(R.string.traffic_incidents_count, summary.incidentCount));
-            UiUtils.show(mTrafficIncidentSummary);
-          }
+          String baseSummary = !TextUtils.isEmpty(summary.topIncidentSummary)
+                                   ? summary.topIncidentSummary
+                                   : mContext.getString(R.string.traffic_incidents_count, summary.incidentCount);
+          mTrafficIncidentSummary.setText(
+              mContext.getString(R.string.traffic_tap_for_list, baseSummary, summary.incidents.size()));
+          mTrafficIncidentSummary.setOnClickListener(
+              v -> TomTomIncidentOverlay.showIncidentListDialog(mContext, summary.incidents));
+          UiUtils.show(mTrafficIncidentSummary);
         }
       }
     }
@@ -386,7 +396,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
       mTrafficStatusChip.setTextColor(red);
       stylePill(mTrafficStatusChip, Color.TRANSPARENT, red, 1);
       if (mTrafficIncidentSummary != null)
+      {
+        mTrafficIncidentSummary.setOnClickListener(null);
         UiUtils.hide(mTrafficIncidentSummary);
+      }
+      TomTomIncidentOverlay.clear();
     }
     case NO_API_KEY ->
     {
@@ -394,7 +408,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
       mTrafficStatusChip.setTextColor(accent);
       stylePill(mTrafficStatusChip, Color.TRANSPARENT, accent, 1);
       if (mTrafficIncidentSummary != null)
+      {
+        mTrafficIncidentSummary.setOnClickListener(null);
         UiUtils.hide(mTrafficIncidentSummary);
+      }
+      TomTomIncidentOverlay.clear();
     }
     case ROUTE_TOO_LONG ->
     {
@@ -402,7 +420,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
       mTrafficStatusChip.setTextColor(secondaryText);
       stylePill(mTrafficStatusChip, Color.TRANSPARENT, secondaryText, 1);
       if (mTrafficIncidentSummary != null)
+      {
+        mTrafficIncidentSummary.setOnClickListener(null);
         UiUtils.hide(mTrafficIncidentSummary);
+      }
+      TomTomIncidentOverlay.clear();
     }
     default ->
     {
@@ -410,7 +432,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
       mTrafficStatusChip.setTextColor(secondaryText);
       stylePill(mTrafficStatusChip, Color.TRANSPARENT, secondaryText, 1);
       if (mTrafficIncidentSummary != null)
+      {
+        mTrafficIncidentSummary.setOnClickListener(null);
         UiUtils.hide(mTrafficIncidentSummary);
+      }
+      TomTomIncidentOverlay.clear();
     }
     }
   }

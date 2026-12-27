@@ -1,172 +1,66 @@
-<!-- Navigation Bar -->
-<p align="center">
-  <a href="https://codeberg.org/comaps#comaps">Project Intro</a> |
-  <a href="https://codeberg.org/comaps/Governance#comaps-project-governance-docs">Governance</a> |
-  <a href="https://codeberg.org/comaps/Governance/src/branch/main/FAQ.md">FAQ</a> |
-  <a href="#contributing">Contribute</a> |
-  <a href="https://www.comaps.app/donate">Donate</a> |
-  <a href="https://codeberg.org/comaps#keep-connected">Keep Connected</a>
-</p>
+# Truckn Map
 
-<div align="center" >
-<img src="docs/badges/logo.svg" width="150">
-</div>
+> **Unofficial personal fork of [CoMaps](https://codeberg.org/comaps/comaps) ([comaps.app](https://comaps.app/)).**
+> This repository and its builds are **not** affiliated with, endorsed by, or supported by the CoMaps project.
 
+Truckn Map (`app.comaps.custom.fdroid`) is a customized Android build of CoMaps tailored for everyday driving and heavy semi-truck routes while staying offline-first and privacy-focused.
 
-<div align="center">
-<h1><a href="https://comaps.app/">CoMaps</a></h1>
-<h2>Hike, Bike, Drive Offline - Easy Map Navigation with Privacy</h2>
-</div>
-<div align="center">
-  <p align="center">
-    <a href="https://codeberg.org/comaps/comaps/src/branch/main/LICENSE">
-      <img src="https://img.shields.io/github/license/comaps/comaps?style=for-the-badge&logo=opensourceinitiative&logoColor=white&color=588157" alt="License"/>
-    </a>
-    <a href="https://opencollective.com/comaps">
-      <img src="https://img.shields.io/opencollective/all/comaps?label=Open%20Collective%20Donors&logo=opencollective&logoColor=white&style=for-the-badge&color=588157" alt="Open Collective Donors"/>
-    </a>
-    <a href="https://liberapay.com/CoMaps">
-      <img src="https://img.shields.io/liberapay/patrons/CoMaps?label=Liberapay%20Patrons&logo=liberapay&logoColor=white&style=for-the-badge&color=588157" alt="Liberapay Patrons"/>
-    </a>
-  </p>
-</div>
+> [!WARNING]
+> **Safety Disclaimer:** Offline CoMaps / Truckn Map routing does **not** enforce bridge weight limits (`maxweight`), axle loads, hazardous-material restrictions, or low clearances (`maxheight`). Always follow posted road signs, DOT restrictions, and legal commercial truck routes.
 
----
+## Changes from Upstream CoMaps
 
-A community-led free & open source maps app based on [OpenStreetMap](https://www.openstreetmap.org), built for transparency, privacy, and not-for-profit values. A fork of Organic Maps, originally based on Maps.ME.
+In accordance with the Apache License 2.0 (Section 4(b)), the major modifications made in this fork are:
 
-<p align="center">
-  <a href="https://apps.apple.com/app/comaps/id6747180809">
-    <img src="docs/badges/apple-appstore.png" alt="App Store" width="160"/>
-  </a>
-  <a href="https://play.google.com/store/apps/details?id=app.comaps.google">
-    <img src="docs/badges/google-play.png" alt="Google Play" width="160"/>
-  </a>
-  <a href="https://f-droid.org/en/packages/app.comaps.fdroid/">
-    <img src="docs/badges/fdroid.png" alt="F-Droid" width="160"/>
-  </a>
-  <a href="https://flathub.org/apps/app.comaps.comaps">
-    <img src="docs/badges/flathub.png" alt="Flathub" width="160"/>
-  </a>
-  <a href="https://apt.izzysoft.de/fdroid/index/apk/app.comaps">
-    <img src="docs/badges/izzyondroid.png" alt="Obtainium" width="160"/>
-  </a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://codeberg.org/comaps/comaps">
-    <img src="docs/badges/obtainium.png" alt="Obtainium" width="160"/>
-  </a>
-  <a href="https://codeberg.org/comaps/comaps/releases">
-    <img src="docs/badges/codeberg.png" alt="Codeberg" width="160"/>
-  </a>
-</p>
+- **Driving Profiles (`Car`, `Semi Loaded`, `Semi Empty`):**
+  - **Car:** Standard routing with no speed cap.
+  - **Semi Loaded (>80,000 lb):** Avoids Interstates/motorways by default, applies a 60 mph governor cap for ETA calculations, and allows unpaved/gravel farm lanes by default.
+  - **Semi Empty (<80,000 lb):** Allows Interstates/motorways with a 60 mph governor cap.
+  - Each profile stores independent routing avoidance flags (`Motorway`, `Toll`, `Dirty`, `Ferry`) and screen widget toggles. Tap the profile button to switch profiles; long-press to quick-toggle between **Car** and **Semi Loaded**.
+- **Quick Home Button:** One-tap home routing directly from the main map screen.
+- **Offline Alternative Routes:** Generates up to 3 penalty-based route options on-device, with a fix preventing GPS updates from resetting a custom (non-current-location) starting point during route preview.
+- **Opt-In Live Traffic & Tappable Incident Pins (TomTom BYOK):**
+  - **Off by default** and requires your own TomTom API key.
+  - Rounds the route bounding box outward to a coarse `0.05°` grid so exact endpoints are never sent to TomTom; incident matching runs on-device.
+  - Displays color-coded native map pins along the selected route (**Red:** accidents, road closures, major delays; **Orange:** moderate delays, lane closures, road work; **Yellow:** minor delays/hazards).
+  - Tap any pin for full TomTom details (severity, delay, road, `From → To` stretch, affected length, event descriptions, reported/expected end times).
+  - Tap the traffic summary line on the route card to open an ordered list of incidents along the route and jump straight to any pin on the map.
+- **Opt-In Weather & Rural Coordinates HUD:**
+  - **Off by default**; uses [Open-Meteo](https://open-meteo.com/) with no API key required.
+  - Rounds coordinates to `0.1°` (~7 mi) with a 15-minute memory-only cache.
+  - Defaults to US units (`°F, mph, in`) with optional Metric (`°C, km/h, mm`), plus a forecast dialog and a tap-to-copy GPS coordinates widget.
+- **Configure Screen (Per Profile) & Navy Blue Theme:**
+  - Toggle the weather widget, GPS coordinates widget, Quick Home button, Driving Profile button, and keep-screen-on behavior independently per profile.
+  - Single **Navy Blue** UI theme (`app.comaps.custom.fdroid`).
+- **Build & Packaging:**
+  - Standalone GitHub Actions release workflow (`.github/workflows/build-custom-apk.yaml`) publishing `arm64` Android APKs.
+  - Automated security checks (`.github/workflows/security-scans.yml`).
+  - Android startup fallback guard in `libs/indexer/map_style.cpp` and `libs/map/framework.cpp` for unbundled map styles.
 
+## Download
 
-<!-- Screenshots -->
-<p align="center">
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/1.png" width="180" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/2.png" width="180" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/3.png" width="180" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/4.png" width="180" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/5.png" width="180" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/6.png" width="180" />
-</p>
+Latest pre-built Android APK (`arm64-v8a`):
 
----
+- **Releases page:** https://github.com/ransford09/truckn-map/releases/tag/custom-latest
+- **Direct file:** `TrucknMap-arm64.apk` (SHA-256 checksum listed on the release page)
 
-## ⚡️ Highlights
+## Privacy & Security
 
-- **Offline-first**: Navigate without a connection
-- **Privacy-respecting**: No tracking, ads or data collection
-- **Lightweight**: Battery- and space-efficient
-- **Simple**: Polished, user-focused interface
-- **Cross-platform**: Available for Android, iOS, MacOS, and Linux.
-- **Community-built**: Free, open source, and collaborative
-- **Transparent**: Open finances and governance
+- **No analytics, telemetry, or tracking.**
+- External network features are strictly **opt-in** and off by default:
+  - **TomTom Traffic API (`api.tomtom.com`):** Only called when enabled with your own API key (`0.05°` coarse bounding box).
+  - **Open-Meteo Weather API (`api.open-meteo.com`):** Only called when enabled (`0.1°` rounded coordinates, 15-min memory-only cache).
+- Automated checks run on pushes to `custom-fork` and `main` via [`.github/workflows/security-scans.yml`](.github/workflows/security-scans.yml):
+  - **CodeQL** (Java/Kotlin static analysis)
+  - **Gitleaks** (secret scanning)
+  - **Android permissions & custom outbound URL audit**
+- See [`SECURITY.md`](SECURITY.md) for reporting vulnerabilities and verifying APK checksums.
 
----
+## License & Attribution
 
-## 🚀 Main Features
+Truckn Map is distributed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license terms and copyright notices.
 
-- Downloadable detailed maps with places which are not available with Google Maps
-
-- Outdoor mode with highlighted hiking trails, campsites, water sources, peaks, contour lines, etc
-
-- Walking paths and cycleways
-
-- Points of interest like restaurants, gas stations, hotels, shops, sightseeings and many more
-
-- Search by name or an address or by point of interest category
-
-- Navigation with voice announcements for walking, cycling, or driving
-
-- Bookmark your favorite places with a single tap
-
-- Offline Wikipedia articles
-
-- Subway transit layer and directions
-
-- Track recording
-
-- Export and import bookmarks and tracks in KML, KMZ, GPX formats
-
-- A dark mode to use during the night
-
-- Improve map data for everyone using a basic built-in editor
-
-- Android Auto and CarPlay support
-
- ***Freedom Is Here – Navigate the world with privacy and community at the forefront.***
-
----
-
-## 🤝 Contributing
-
-You can help by donating, contributing code, translating, or by telling others about it. To build the best maps app there is a need for software development, design, product, community development, and other areas. Reach out to us and let us know how you want to help.
-
-- Build instructions: [docs/INSTALL.md](docs/INSTALL.md)  
-- Contribution guide: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
-
-There is a dedicated [Zulip](https://codeberg.org/comaps/Governance/src/branch/main/contribute.md#3-team-messaging) chat for active contributors.
-
----
-
-## 💬 Feedback
-
-- Rate us on [App Store](https://apps.apple.com/app/comaps/id6747180809) and [Google Play](https://play.google.com/store/apps/details?id=app.comaps.google)
-- Star our repos on Codeberg 
-- Report bugs or request features on the [issue tracker](https://codeberg.org/comaps/comaps/issues)
-
----
-
-## 💸 Funding
-
-CoMaps is free. To fund development, we rely on your voluntary support ♥️
-Donate via [OpenCollective](https://opencollective.com/comaps/donate) or [Liberapay](https://liberapay.com/CoMaps).  
-The project's financial information is completely open and transparent at [our Open Collective](https://opencollective.com/comaps).
-
----
-
-## 🔒 Privacy
-
-The Android app has been reviewed by [Exodus Privacy](https://reports.exodus-privacy.eu.org/en/reports/app.comaps.google/latest/).
-
-To [verify](https://developer.android.com/studio/command-line/apksigner#usage-verify) the APK, use the following signing certificate fingerprints:
-```
-SHA-256: 4894e8e6963627ef660031d8593fe77297f835acb4e23810003e926135023b4c
-SHA-1: 8b7b5739f917e9f7c681671ced0c9c8562123ade
-MD5: 9cce0ffea281dc2f0e0a154d6d2e281e
-```
-
-To verify CoMaps via [AppVerifier](https://github.com/soupslurpr/AppVerifier), use the following signing certificate fingerprint:
-```
-app.comaps
-48:94:E8:E6:96:36:27:EF:66:00:31:D8:59:3F:E7:72:97:F8:35:AC:B4:E2:38:10:00:3E:92:61:35:02:3B:4C
-```
----
-
-## ⚖️ License
-
-Licensed under the Apache License 2.0.  
-See [LICENSE](LICENSE), [NOTICE](NOTICE), and [data/copyright.html](data/copyright.html). 
-
-Our project is completely free and open source software. It had been reviewed by "[is it really FOSS?](https://isitreallyfoss.com/projects/comaps/)" and is listed as 100% FOSS, [see what that means](https://isitreallyfoss.com/about/categorisation/)
-
+- Based on **[CoMaps](https://codeberg.org/comaps/comaps)** ([comaps.app](https://comaps.app/)) — an open-source, community-driven offline maps project.
+- Built on the heritage of **Organic Maps** and map data from **[OpenStreetMap](https://www.openstreetmap.org/copyright)** contributors.
+- Third-party libraries under `3party/` and `tools/` keep their respective licenses.
+- If you want to support the upstream CoMaps project, please visit [comaps.app/donate](https://www.comaps.app/donate).

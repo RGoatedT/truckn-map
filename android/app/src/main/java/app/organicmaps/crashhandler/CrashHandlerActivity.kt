@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -86,28 +88,37 @@ class CrashHandlerActivity : ComponentActivity() {
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
-                    .padding(32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CrashLogo(Modifier.widthIn(max = 192.dp).fillMaxWidth(0.7f).aspectRatio(1.0f))
-                Text(
-                    text = stringResource(R.string.crashed),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    annotatedStringResource(R.string.crash_explainer),
-                )
-                if (loggingWasEverShown) {
-                    val loggingEnabled = loggingEnabled ?: false
-                    Text(stringResource(R.string.crash_enable_logging))
-                    SwitchWithLabel(
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(id = R.string.enable_logging)) },
-                        state = loggingEnabled,
-                        enabled = !loggingEnabled,
-                        onStateChange = { enableLogging() }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CrashLogo(Modifier.widthIn(max = 160.dp).fillMaxWidth(0.55f).aspectRatio(1.0f))
+                    Text(
+                        text = stringResource(R.string.crashed),
+                        style = MaterialTheme.typography.headlineMedium,
                     )
+                    Text(
+                        annotatedStringResource(R.string.crash_explainer),
+                    )
+                    if (loggingWasEverShown) {
+                        val loggingEnabled = loggingEnabled ?: false
+                        Text(stringResource(R.string.crash_enable_logging))
+                        SwitchWithLabel(
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(id = R.string.enable_logging)) },
+                            state = loggingEnabled,
+                            enabled = !loggingEnabled,
+                            onStateChange = { enableLogging() }
+                        )
+                    }
                 }
                 Button(
                     modifier = Modifier.fillMaxWidth(),
@@ -137,7 +148,7 @@ class CrashHandlerActivity : ComponentActivity() {
     }
 
     private fun restart() {
-        findLogs().forEach { it.delete() }
+        File(CrashHandlerUtils.getReportDir(this)).listFiles()?.forEach { it.delete() }
         val intent = Intent(this, MwmActivity::class.java)
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)

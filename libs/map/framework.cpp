@@ -356,6 +356,11 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
       settings::Set(kMapModeKey, string("Default"));
     }
   }
+#ifdef OMIM_OS_ANDROID
+  string mapModeStr;
+  if (settings::Get(kMapModeKey, mapModeStr) && mapModeStr != "Default" && mapModeStr != "PublicTransport")
+    settings::Set(kMapModeKey, string("Default"));
+#endif
   GetStyleReader().SetCurrentStyle(mapStyle);
   df::LoadTransitColors();
 
@@ -2698,13 +2703,19 @@ MapAppearance Framework::CurrentMapAppearance()
 
 void Framework::SwitchToMapMode(MapMode const mapMode, bool const shouldAlwaysRefresh)
 {
-  if (!shouldAlwaysRefresh && mapMode == CurrentMapMode())
+  MapMode targetMode = mapMode;
+#ifdef OMIM_OS_ANDROID
+  // Only Default and PublicTransport map modes have bundled drules on Android.
+  if (targetMode != MapMode::PublicTransport && targetMode != MapMode::Default)
+    targetMode = MapMode::Default;
+#endif
+  if (!shouldAlwaysRefresh && targetMode == CurrentMapMode())
     return;
 
   MapStyle mapStyle = GetMapStyle();
 
   string mapModeValue = "Default";
-  switch (mapMode)
+  switch (targetMode)
   {
   case MapMode::Cycling:
     mapModeValue = "Cycling";
@@ -2758,7 +2769,7 @@ void Framework::SwitchToMapMode(MapMode const mapMode, bool const shouldAlwaysRe
   default:
     LOG(LWARNING, ("SwitchToMapMode: unrecognized MapMode value, defaulting to Walking. "
                    "MapMode enum value:",
-                   static_cast<int>(mapMode)));
+                   static_cast<int>(targetMode)));
     mapModeValue = "Walking";
     if (MapStyleIsDark(mapStyle))
       if (MapStyleIsOutdoor(mapStyle))
@@ -2784,6 +2795,11 @@ MapMode Framework::CurrentMapMode()
   string mapModeValue = "Default";
   UNUSED_VALUE(settings::Get(kMapModeKey, mapModeValue));
 
+#ifdef OMIM_OS_ANDROID
+  if (mapModeValue == "PublicTransport")
+    return MapMode::PublicTransport;
+  return MapMode::Default;
+#else
   MapMode mapMode = MapMode::Walking;
   if (mapModeValue == "Cycling")
     mapMode = MapMode::Cycling;
@@ -2791,13 +2807,9 @@ MapMode Framework::CurrentMapMode()
     mapMode = MapMode::Driving;
   else if (mapModeValue == "PublicTransport")
     mapMode = MapMode::PublicTransport;
-#ifdef OMIM_OS_ANDROID
-  // Default mode is only shipped on Android
-  else if (mapModeValue == "Default")
-    mapMode = MapMode::Default;
-#endif
 
   return mapMode;
+#endif
 }
 
 bool Framework::CurrentMapModeHasTraffic()

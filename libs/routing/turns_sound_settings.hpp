@@ -99,6 +99,13 @@ public:
                 uint32_t maxNotificationDistanceUnits, std::vector<uint32_t> const & soundedDistancesUnits,
                 measurement_utils::Units lengthUnits);
 
+  void SetVehicleTiming(uint32_t startBeforeSeconds, uint32_t minStartBeforeMeters, uint32_t maxStartBeforeMeters)
+  {
+    m_startBeforeSecondsVehicle = startBeforeSeconds;
+    m_minStartBeforeMetersVehicle = minStartBeforeMeters;
+    m_maxStartBeforeMetersVehicle = maxStartBeforeMeters;
+  }
+
   /// \brief IsValid checks if Settings data is consistent.
   /// \warning The complexity is up to linear in size of m_soundedDistancesUnits.
   /// \note For any instance created by default constructor IsValid() returns false.

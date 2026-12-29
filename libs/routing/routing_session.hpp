@@ -231,6 +231,7 @@ public:
   void GenerateNotifications(std::vector<std::string> & notifications, bool announceStreets);
   void EnableTurnNotifications(bool enable);
   void SetTurnNotificationsUnits(measurement_utils::Units const units);
+  void SetTurnNotificationProfile(int profile);
   void SetTurnNotificationsLocale(std::string const & locale);
   bool AreTurnNotificationsEnabled() const;
   std::string GetTurnNotificationsLocale() const;

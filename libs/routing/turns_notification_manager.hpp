@@ -48,6 +48,10 @@ public:
   void Enable(bool enable);
   std::string GetLocale() const { return m_getTtsText.GetLocale(); }
   void SetLengthUnits(measurement_utils::Units units);
+  /// 0 = Car (default), 1 = Semi Empty, 2 = Semi Loaded
+  void SetTimingProfile(int profile);
+  int GetTimingProfile() const { return m_timingProfile; }
+  double GetSecondTurnThresholdDistM() const { return m_secondTurnThresholdDistM; }
   void SetSpeedMetersPerSecond(double speed);
   void SetLocale(std::string const & locale) { m_getTtsText.SetLocale(locale); }
   measurement_utils::Units GetLengthUnits() const { return m_settings.GetLengthUnits(); }
@@ -201,6 +205,8 @@ private:
   /// and we're about to making a turn. In that case it's no use to inform a user about
   /// the turn after the next one.
   uint32_t m_secondTurnNotificationIndex;
+  int m_timingProfile = 0;  // 0 = Car, 1 = Semi Empty, 2 = Semi Loaded
+  double m_secondTurnThresholdDistM = kSecondTurnThresholdDistM;
 };
 }  // namespace sound
 }  // namespace turns

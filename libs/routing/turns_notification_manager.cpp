@@ -32,6 +32,19 @@ bool IsClassicEntranceToRoundabout(routing::turns::TurnItemDist const & firstTur
   return firstTurn.m_turnItem.m_turn == routing::turns::CarDirection::EnterRoundAbout &&
          secondTurn.m_turnItem.m_turn == routing::turns::CarDirection::LeaveRoundAbout;
 }
+
+std::vector<uint32_t> const & GetTruckSoundedDistMeters()
+{
+  static std::vector<uint32_t> const inst = {200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 2500, 3000};
+  return inst;
+}
+
+std::vector<uint32_t> const & GetTruckSoundedDistFeet()
+{
+  static std::vector<uint32_t> const inst = {500, 600, 700, 800, 900, 1000, 1500, 2000, 3000, 4000, 5000, 5280, 7920,
+                                             10560};
+  return inst;
+}
 }  // namespace
 
 NotificationManager::NotificationManager()
@@ -190,7 +203,7 @@ std::string NotificationManager::GenerateFollowingTurnSound(std::vector<TurnItem
   TurnItemDist const & followingTurn = turns[followingIdx];
   double distBetweenTurnsMeters = followingTurn.m_distMeters - turns[followingIdx - 1].m_distMeters;
   ASSERT_GREATER_OR_EQUAL(distBetweenTurnsMeters, 0, ());
-  if (distBetweenTurnsMeters > kSecondTurnThresholdDistM)
+  if (distBetweenTurnsMeters > m_secondTurnThresholdDistM)
     return {};
 
   if (distBetweenTurnsMeters < kDistanceNotifyThresholdM)
@@ -247,7 +260,7 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
     if (turns.size() >= 3)
     {
       distFromExitToThirdTurnM = turns[2].m_distMeters - exitTurn.m_distMeters;
-      hasCloseThirdTurn = distFromExitToThirdTurnM <= kSecondTurnThresholdDistM;
+      hasCloseThirdTurn = distFromExitToThirdTurnM <= m_secondTurnThresholdDistM;
     }
     RouteSegment::RoadNameInfo const & roundaboutStreetInfo =
         hasCloseThirdTurn ? RouteSegment::RoadNameInfo{} : nextStreetInfo;
@@ -326,7 +339,7 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
   if (turns.size() >= 2)
   {
     ASSERT_LESS_OR_EQUAL(firstTurn.m_distMeters, turns[1].m_distMeters, ());
-    hasCloseSecondTurn = turns[1].m_distMeters - firstTurn.m_distMeters <= kSecondTurnThresholdDistM;
+    hasCloseSecondTurn = turns[1].m_distMeters - firstTurn.m_distMeters <= m_secondTurnThresholdDistM;
   }
   bool const skipFirstTurnStreetName =
       hasCloseSecondTurn && (firstTurn.m_turnItem.m_turn == CarDirection::LeaveRoundAbout ||
@@ -444,6 +457,52 @@ void NotificationManager::Enable(bool enable)
 void NotificationManager::SetLengthUnits(measurement_utils::Units units)
 {
   m_settings.SetLengthUnits(units);
+  if (m_timingProfile == 2)
+  {
+    // Semi Loaded (>80k lb): 60s advance (up to 2 mi / 3 km), 15s final cue (60-400 m), 800 m chained turns.
+    m_secondTurnThresholdDistM = 800.0;
+    m_settings.SetVehicleTiming(15 /* startBeforeSeconds */, 60 /* minStartBeforeMeters */,
+                                400 /* maxStartBeforeMeters */);
+    if (units == measurement_utils::Units::Metric)
+    {
+      m_settings.SetState(60 /* notificationTimeSeconds */, 300 /* minNotificationDistanceUnits */,
+                          3000 /* maxNotificationDistanceUnits */, GetTruckSoundedDistMeters(),
+                          measurement_utils::Units::Metric);
+    }
+    else
+    {
+      m_settings.SetState(60 /* notificationTimeSeconds */, 1000 /* minNotificationDistanceUnits */,
+                          10560 /* maxNotificationDistanceUnits */, GetTruckSoundedDistFeet(),
+                          measurement_utils::Units::Imperial);
+    }
+    return;
+  }
+
+  if (m_timingProfile == 1)
+  {
+    // Semi Empty (<80k lb): 45s advance (up to 1.5 mi / 2.5 km), 12s final cue (50-300 m), 600 m chained turns.
+    m_secondTurnThresholdDistM = 600.0;
+    m_settings.SetVehicleTiming(12 /* startBeforeSeconds */, 50 /* minStartBeforeMeters */,
+                                300 /* maxStartBeforeMeters */);
+    if (units == measurement_utils::Units::Metric)
+    {
+      m_settings.SetState(45 /* notificationTimeSeconds */, 200 /* minNotificationDistanceUnits */,
+                          2500 /* maxNotificationDistanceUnits */, GetTruckSoundedDistMeters(),
+                          measurement_utils::Units::Metric);
+    }
+    else
+    {
+      m_settings.SetState(45 /* notificationTimeSeconds */, 800 /* minNotificationDistanceUnits */,
+                          7920 /* maxNotificationDistanceUnits */, GetTruckSoundedDistFeet(),
+                          measurement_utils::Units::Imperial);
+    }
+    return;
+  }
+
+  // Car (default): standard upstream CoMaps timings.
+  m_secondTurnThresholdDistM = kSecondTurnThresholdDistM;
+  m_settings.SetVehicleTiming(8 /* startBeforeSeconds */, 35 /* minStartBeforeMeters */,
+                              150 /* maxStartBeforeMeters */);
   switch (units)
   {
   case measurement_utils::Units::Metric:
@@ -457,6 +516,13 @@ void NotificationManager::SetLengthUnits(measurement_utils::Units units)
                         measurement_utils::Units::Imperial /* lengthUnits */);
     return;
   }
+}
+
+void NotificationManager::SetTimingProfile(int profile)
+{
+  int const normalized = (profile == 2) ? 2 : ((profile == 1) ? 1 : 0);
+  m_timingProfile = normalized;
+  SetLengthUnits(m_settings.GetLengthUnits());
 }
 
 void NotificationManager::SetSpeedMetersPerSecond(double speed)
@@ -516,7 +582,7 @@ CarDirection NotificationManager::GenerateSecondTurnNotification(std::vector<Tur
   double const distBetweenTurnsMeters = secondTurn.m_distMeters - firstTurn.m_distMeters;
   ASSERT_LESS_OR_EQUAL(0., distBetweenTurnsMeters, ());
 
-  if (distBetweenTurnsMeters > kSecondTurnThresholdDistM)
+  if (distBetweenTurnsMeters > m_secondTurnThresholdDistM)
     return CarDirection::None;
 
   uint32_t const startPronounceDistMeters = m_settings.ComputeTurnDistanceM(m_speedMetersPerSecond) +

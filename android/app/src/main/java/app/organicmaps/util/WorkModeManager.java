@@ -143,6 +143,15 @@ public final class WorkModeManager
     return R.drawable.ic_work_truck;
   }
 
+  public static int getNotificationProfileMode(@NonNull String profile)
+  {
+    if (PROFILE_SEMI_LOADED.equals(profile))
+      return 2;
+    if (PROFILE_SEMI_EMPTY.equals(profile))
+      return 1;
+    return 0;
+  }
+
   public static void applyCurrentState(@NonNull Context context)
   {
     final SharedPreferences sp = prefs(context);
@@ -150,6 +159,7 @@ public final class WorkModeManager
     ensureProfileRoutingDefaults(sp, profile);
     applyRoutingForProfile(sp, profile);
     Framework.nativeSetMaxCarSpeedMph(getSpeedCapMph(profile));
+    Framework.nativeSetTurnNotificationProfile(getNotificationProfileMode(profile));
   }
 
   public static void setProfile(@NonNull Context context, @NonNull String targetProfile)
@@ -171,6 +181,7 @@ public final class WorkModeManager
     sp.edit().putString(KEY_ACTIVE_PROFILE, next).apply();
     applyRoutingForProfile(sp, next);
     Framework.nativeSetMaxCarSpeedMph(getSpeedCapMph(next));
+    Framework.nativeSetTurnNotificationProfile(getNotificationProfileMode(next));
 
     notifyListeners(!PROFILE_CAR.equals(next));
   }
@@ -232,10 +243,12 @@ public final class WorkModeManager
 
   public static void showProfilePickerDialog(@NonNull Context context, @Nullable Runnable onChanged)
   {
-    final String[] profiles = { PROFILE_CAR, PROFILE_SEMI_LOADED, PROFILE_SEMI_EMPTY };
+    // Keep the main map screen picker focused on Car and Semi Loaded.
+    // Semi Empty (<80k lb) remains available in Settings -> Navigation.
+    final String[] profiles = { PROFILE_CAR, PROFILE_SEMI_LOADED };
     final CharSequence[] labels = new CharSequence[profiles.length];
     final String active = getActiveProfile(context);
-    int checked = 0;
+    int checked = -1;
     for (int i = 0; i < profiles.length; i++)
     {
       labels[i] = context.getString(getProfileTitleRes(profiles[i])) + "\n"
@@ -249,6 +262,8 @@ public final class WorkModeManager
         .setTitle(R.string.driving_profile_title)
         .setSingleChoiceItems(labels, checked, (dialog, which) -> selected[0] = which)
         .setPositiveButton(R.string.ok, (dialog, which) -> {
+          if (selected[0] < 0)
+            return;
           setProfile(context, profiles[selected[0]]);
           if (onChanged != null)
             onChanged.run();

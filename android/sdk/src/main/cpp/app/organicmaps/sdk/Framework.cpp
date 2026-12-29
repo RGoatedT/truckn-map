@@ -2091,4 +2091,9 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetMaxCarSpeedMp
   double const speedMpS = maxMph > 0.0 ? static_cast<double>(maxMph) * 0.44704 : 0.0;
   routing::EdgeEstimator::SetMaxCarSpeedMpS(speedMpS);
 }
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetTurnNotificationProfile(JNIEnv *, jclass, jint profile)
+{
+  frm()->GetRoutingManager().SetTurnNotificationProfile(static_cast<int>(profile));
+}
 }  // extern "C"

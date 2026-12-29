@@ -50,7 +50,6 @@ public enum TtsPlayer
   private static final String TAG = TtsPlayer.class.getSimpleName();
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
-  private static final int TTS_SPEAK_DELAY_MILLIS = 50;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -73,8 +72,6 @@ public enum TtsPlayer
   private AudioManager mAudioManager;
 
   private final Bundle mParams = new Bundle();
-
-  private final Handler delayHandler = new Handler(Looper.getMainLooper());
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -222,26 +219,30 @@ public enum TtsPlayer
         @Override
         public void onStart(String utteranceId)
         {
-          AudioManagerCompat.requestAudioFocus(mAudioManager, mAudioFocusRequest);
+          if (mAudioManager != null)
+            AudioManagerCompat.requestAudioFocus(mAudioManager, mAudioFocusRequest);
         }
 
         @Override
         public void onDone(String utteranceId)
         {
-          AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
+          if (mAudioManager != null)
+            AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
         }
 
         @Override
         @SuppressWarnings("deprecated") // abstract method must be implemented
         public void onError(String utteranceId)
         {
-          AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
+          if (mAudioManager != null)
+            AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
         }
 
         @Override
         public void onError(String utteranceId, int errorCode)
         {
-          AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
+          if (mAudioManager != null)
+            AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
         }
       });
       mAudioManager = ContextCompat.getSystemService(context, AudioManager.class);
@@ -299,13 +300,16 @@ public enum TtsPlayer
     if (Config.TTS.isEnabled())
       try
       {
-        final boolean isMusicActive = mAudioManager.isMusicActive();
-        AudioManagerCompat.requestAudioFocus(mAudioManager, mAudioFocusRequest);
-        final long delay = isMusicActive ? TTS_SPEAK_DELAY_MILLIS : 0;
-        delayHandler.postDelayed(() -> mTts.speak(textToSpeak, TextToSpeech.QUEUE_ADD, mParams, textToSpeak), delay);
+        if (mTts == null || mUnavailable)
+          return;
+        final int result = mTts.speak(textToSpeak, TextToSpeech.QUEUE_ADD, mParams, textToSpeak);
+        if (result != TextToSpeech.SUCCESS && mAudioManager != null)
+          AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
       }
       catch (IllegalArgumentException e)
       {
+        if (mAudioManager != null)
+          AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
         lockDown();
       }
   }

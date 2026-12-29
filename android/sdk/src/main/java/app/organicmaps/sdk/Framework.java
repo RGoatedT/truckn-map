@@ -380,6 +380,7 @@ public class Framework
   public static native void nativeStopLocationFollow();
 
   public static native void nativeSetMaxCarSpeedMph(double maxMph);
+  public static native void nativeSetTurnNotificationProfile(int profile);
 
   public static native void nativeSetSearchViewport(double lat, double lon, int zoom);
 

@@ -418,7 +418,8 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   info.m_currentStep = m_route->GetStepSequenceForTurn(turn.m_index);
   // Provide next step, m_nextTurn comes from the TTS engine only when you are close to the turn
   if (info.m_currentStep)
-    info.m_nextStep = m_route->GetNextStepSequence(*info.m_currentStep, turns::sound::kSecondTurnThresholdDistM);
+    info.m_nextStep =
+        m_route->GetNextStepSequence(*info.m_currentStep, m_turnNotificationsMgr.GetSecondTurnThresholdDistM());
   info.m_firstNotificationDistM = m_turnNotificationsMgr.GetFirstNotificationDistM();
   info.m_secondNotificationDistM = m_turnNotificationsMgr.GetSecondNotificationDistM();
   info.m_turn = turn.m_turn;
@@ -892,6 +893,12 @@ void RoutingSession::SetTurnNotificationsUnits(measurement_utils::Units const un
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   m_turnNotificationsMgr.SetLengthUnits(units);
+}
+
+void RoutingSession::SetTurnNotificationProfile(int profile)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  m_turnNotificationsMgr.SetTimingProfile(profile);
 }
 
 void RoutingSession::SetTurnNotificationsLocale(std::string const & locale)

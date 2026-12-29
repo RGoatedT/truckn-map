@@ -1179,4 +1179,8 @@
     <string name="traffic_incidents_list_title">Route Incidents (%1$d)</string>
     <string name="traffic_all_incidents">All incidents</string>
     <string name="traffic_tap_for_list">%1$s (%2$d) ›</string>
+
+    <!-- Custom Fork: Favorites in Main Search -->
+    <string name="search_favorite_label">Saved</string>
+    <string name="search_favorite_label_with_category">Saved • %1$s</string>
 </resources>

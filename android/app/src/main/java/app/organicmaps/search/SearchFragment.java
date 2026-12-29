@@ -26,6 +26,9 @@ import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.downloader.CountrySuggestFragment;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
+import app.organicmaps.sdk.bookmarks.data.BookmarkInfo;
+import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.FeatureId;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.downloader.MapManager;
@@ -51,14 +54,70 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class SearchFragment extends BaseMwmFragment implements SearchListener, CategoriesAdapter.CategoriesUiListener
 {
+  private static final int MAX_BOOKMARKS_PER_CATEGORY = 500;
+  private static final int MAX_SCANNED_BOOKMARKS = 1000;
+  private static final int MAX_FAVORITE_MATCHES = 8;
+
+  private static final class FavoriteEntry
+  {
+    final long bookmarkId;
+    @NonNull
+    final String name;
+    @NonNull
+    final String nameLower;
+    @NonNull
+    final String categoryName;
+    @NonNull
+    final String categoryLower;
+
+    FavoriteEntry(long bookmarkId, @NonNull String name, @NonNull String nameLower, @NonNull String categoryName,
+                  @NonNull String categoryLower)
+    {
+      this.bookmarkId = bookmarkId;
+      this.name = name;
+      this.nameLower = nameLower;
+      this.categoryName = categoryName;
+      this.categoryLower = categoryLower;
+    }
+  }
+
+  private static final class RankedFavorite
+  {
+    @NonNull
+    final FavoriteEntry entry;
+    final int rank;
+
+    RankedFavorite(@NonNull FavoriteEntry entry, int rank)
+    {
+      this.entry = entry;
+      this.rank = rank;
+    }
+  }
+
   private long mLastQueryTimestamp;
   private boolean compatibleContactsAppInstalled = true;
   @NonNull
   private final List<HiddenCommand> mHiddenCommands = new ArrayList<>();
+  @NonNull
+  private final List<FavoriteEntry> mFavoriteEntries = new ArrayList<>();
+  private final BookmarkManager.BookmarksLoadingListener mBookmarksLoadingListener =
+      new BookmarkManager.BookmarksLoadingListener() {
+        @Override
+        public void onBookmarksLoadingFinished()
+        {
+          if (!isAdded())
+            return;
+          reloadFavoriteEntries();
+          if (mToolbarController.hasQuery())
+            mSearchAdapter.refreshFavorites(findMatchingFavorites(getQuery()));
+        }
+      };
 
   private static class LastPosition
   {
@@ -332,6 +391,7 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
     mToolbarController.activate();
 
     SearchEngine.INSTANCE.addListener(this);
+    BookmarkManager.INSTANCE.addLoadingListener(mBookmarksLoadingListener);
 
     tabAdapter.setTabSelectedListener(tab -> mToolbarController.deactivate());
 
@@ -344,6 +404,7 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
   {
     super.onStart();
     mToolbarController.attach(requireActivity());
+    reloadFavoriteEntries();
   }
 
   public void onResume()
@@ -354,6 +415,10 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
     {
       setQuery(mInitialQuery, false);
       mInitialQuery = null;
+    }
+    else if (mToolbarController.hasQuery())
+    {
+      mSearchAdapter.refreshFavorites(findMatchingFavorites(getQuery()));
     }
   }
 
@@ -378,6 +443,7 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
       v.removeOnScrollListener(mRecyclerListener);
 
     mAttachedRecyclers.clear();
+    BookmarkManager.INSTANCE.removeLoadingListener(mBookmarksLoadingListener);
     SearchEngine.INSTANCE.removeListener(this);
     super.onDestroy();
   }
@@ -428,6 +494,124 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
     }
 
     return mHiddenCommands;
+  }
+
+  private void reloadFavoriteEntries()
+  {
+    mFavoriteEntries.clear();
+    if (BookmarkManager.INSTANCE.isAsyncBookmarksLoadingInProgress())
+      return;
+
+    final Locale locale = Locale.getDefault();
+    int scanned = 0;
+    for (BookmarkCategory category : BookmarkManager.INSTANCE.getCategories())
+    {
+      final long catId = category.getId();
+      final String categoryName = category.getName();
+      final String categoryLower = categoryName.toLowerCase(locale);
+      final int count = Math.min(category.getBookmarksCount(), MAX_BOOKMARKS_PER_CATEGORY);
+      for (int i = 0; i < count && scanned < MAX_SCANNED_BOOKMARKS; i++)
+      {
+        final long bookmarkId = BookmarkManager.INSTANCE.getBookmarkIdByPosition(catId, i);
+        if (bookmarkId == -1L)
+          break;
+        final String name = BookmarkManager.INSTANCE.getBookmarkName(bookmarkId);
+        if (!TextUtils.isEmpty(name))
+        {
+          mFavoriteEntries.add(
+              new FavoriteEntry(bookmarkId, name, name.toLowerCase(locale), categoryName, categoryLower));
+        }
+        scanned++;
+      }
+    }
+  }
+
+  @NonNull
+  private List<SearchAdapter.FavoriteItem> findMatchingFavorites(@NonNull String query)
+  {
+    if (isCategory() || mFavoriteEntries.isEmpty() || !isAdded())
+      return Collections.emptyList();
+
+    final String normalized = query.trim().toLowerCase(Locale.getDefault());
+    if (normalized.isEmpty())
+      return Collections.emptyList();
+
+    final List<RankedFavorite> ranked = new ArrayList<>();
+    for (FavoriteEntry entry : mFavoriteEntries)
+    {
+      final int rank;
+      if (entry.nameLower.equals(normalized))
+        rank = 0;
+      else if (entry.nameLower.startsWith(normalized))
+        rank = 1;
+      else if (entry.nameLower.contains(normalized))
+        rank = 2;
+      else if (normalized.length() >= 2 && entry.categoryLower.contains(normalized))
+        rank = 3;
+      else
+        continue;
+      ranked.add(new RankedFavorite(entry, rank));
+    }
+
+    if (ranked.isEmpty())
+      return Collections.emptyList();
+
+    Collections.sort(ranked, (a, b) -> {
+      if (a.rank != b.rank)
+        return Integer.compare(a.rank, b.rank);
+      return a.entry.nameLower.compareTo(b.entry.nameLower);
+    });
+
+    final Context context = requireContext();
+    final int limit = Math.min(ranked.size(), MAX_FAVORITE_MATCHES);
+    final List<SearchAdapter.FavoriteItem> matches = new ArrayList<>(limit);
+    for (int i = 0; i < ranked.size() && matches.size() < MAX_FAVORITE_MATCHES; i++)
+    {
+      final FavoriteEntry entry = ranked.get(i).entry;
+      final BookmarkInfo info = BookmarkManager.INSTANCE.getBookmarkInfo(entry.bookmarkId);
+      if (info == null)
+        continue;
+
+      final String distance = mLastPosition.valid
+                                  ? info.getDistance(mLastPosition.lat, mLastPosition.lon, 0).toString(context)
+                                  : null;
+      final int matchStart = entry.nameLower.indexOf(normalized);
+      final int matchLength = matchStart >= 0 ? normalized.length() : 0;
+      matches.add(new SearchAdapter.FavoriteItem(entry.bookmarkId, info.getName(), entry.categoryName,
+                                                 info.getAddress(), distance, matchStart, matchLength));
+    }
+    return matches;
+  }
+
+  void showFavoriteOnMap(@NonNull SearchAdapter.FavoriteItem item)
+  {
+    final BookmarkInfo info = BookmarkManager.INSTANCE.getBookmarkInfo(item.bookmarkId);
+    if (info == null)
+      return;
+
+    final String query = getQuery();
+    if (Config.isSearchHistoryEnabled())
+      SearchRecents.add(query, requireContext());
+    SearchEngine.INSTANCE.cancel();
+    SearchEngine.INSTANCE.setQuery(query);
+
+    if (RoutingController.get().isWaitingPoiPick())
+    {
+      final String subtitle = TextUtils.isEmpty(item.categoryName) ? info.getAddress() : item.categoryName;
+      final String title = TextUtils.isEmpty(info.getName()) ? subtitle : info.getName();
+      final MapObject point =
+          MapObject.createMapObject(FeatureId.EMPTY, MapObject.SEARCH, title, subtitle, info.getLat(), info.getLon());
+      RoutingController.get().onPoiSelected(point);
+    }
+    else
+    {
+      BookmarkManager.INSTANCE.showBookmarkOnMap(item.bookmarkId);
+    }
+
+    mToolbarController.deactivate();
+
+    if (requireActivity() instanceof SearchActivity)
+      Utils.navigateToParent(requireActivity());
   }
 
   void showSingleResultOnMap(@NonNull SearchResult result, int resultIndex)
@@ -516,6 +700,8 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
     if ("?jcrash".equals(query))
       throw new RuntimeException("User requested jcrash");
 
+    mSearchAdapter.refreshFavorites(findMatchingFavorites(query));
+
     mLastQueryTimestamp = System.nanoTime();
     if (isTabletSearch())
     {
@@ -527,6 +713,8 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
       if (!SearchEngine.INSTANCE.search(requireContext(), query, isCategory(), mLastQueryTimestamp,
                                         mLastPosition.valid, mLastPosition.lat, mLastPosition.lon))
       {
+        updateFrames();
+        updateResultsPlaceholder();
         return;
       }
     }

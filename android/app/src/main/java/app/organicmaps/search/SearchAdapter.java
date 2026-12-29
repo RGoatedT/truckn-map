@@ -2,6 +2,12 @@ package app.organicmaps.search;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,6 +15,7 @@ import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.search.SearchResult;
@@ -16,13 +23,45 @@ import app.organicmaps.util.Graphics;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import com.google.android.material.textview.MaterialTextView;
+import java.util.ArrayList;
+import java.util.List;
 
 class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHolder>
 {
   private static final int SHORT_HORIZON_CLOSE_MIN = 60;
   private static final int SHORT_HORIZON_OPEN_MIN = 15;
+  private static final int VIEW_TYPE_FAVORITE = 100;
+
+  static final class FavoriteItem
+  {
+    final long bookmarkId;
+    @NonNull
+    final String name;
+    @NonNull
+    final String categoryName;
+    @NonNull
+    final String address;
+    @Nullable
+    final String distance;
+    final int matchStart;
+    final int matchLength;
+
+    FavoriteItem(long bookmarkId, @NonNull String name, @NonNull String categoryName, @NonNull String address,
+                 @Nullable String distance, int matchStart, int matchLength)
+    {
+      this.bookmarkId = bookmarkId;
+      this.name = name;
+      this.categoryName = categoryName;
+      this.address = address;
+      this.distance = distance;
+      this.matchStart = matchStart;
+      this.matchLength = matchLength;
+    }
+  }
 
   private final SearchFragment mSearchFragment;
+  @NonNull
+  private final List<FavoriteItem> mFavorites = new ArrayList<>();
   @Nullable
   private SearchResult[] mResults;
 
@@ -197,6 +236,82 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     }
   }
 
+  private class FavoriteViewHolder extends SearchDataViewHolder
+  {
+    @NonNull
+    final View mFrame;
+    @NonNull
+    final MaterialTextView mName;
+    @NonNull
+    final MaterialTextView mOpen;
+    @NonNull
+    final MaterialTextView mDescription;
+    @NonNull
+    final MaterialTextView mRegion;
+    @NonNull
+    final MaterialTextView mDistance;
+    @Nullable
+    private FavoriteItem mFavorite;
+
+    FavoriteViewHolder(@NonNull View view)
+    {
+      super(view);
+      mFrame = view;
+      mName = view.findViewById(R.id.title);
+      mOpen = view.findViewById(R.id.open);
+      mDescription = view.findViewById(R.id.description);
+      mRegion = view.findViewById(R.id.region);
+      mDistance = view.findViewById(R.id.distance);
+
+      final Context context = view.getContext();
+      final Drawable star = ContextCompat.getDrawable(context, R.drawable.ic_star);
+      if (star != null)
+      {
+        final Drawable tinted = DrawableCompat.wrap(star.mutate());
+        DrawableCompat.setTint(tinted, ContextCompat.getColor(context, R.color.base_yellow));
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int sizePx = Math.round(16f * density);
+        tinted.setBounds(0, 0, sizePx, sizePx);
+        mName.setCompoundDrawablesRelative(tinted, null, null, null);
+        mName.setCompoundDrawablePadding(Math.round(6f * density));
+      }
+
+      view.setOnClickListener(v -> {
+        if (mFavorite != null)
+          mSearchFragment.showFavoriteOnMap(mFavorite);
+      });
+    }
+
+    @Override
+    void bind(@NonNull SearchResult result, int position)
+    {
+      // Unused for favorites.
+    }
+
+    void bindFavorite(@NonNull FavoriteItem item)
+    {
+      mFavorite = item;
+      final Context context = mFrame.getContext();
+      mFrame.setBackgroundResource(ThemeUtils.getResource(context, R.attr.clickableBackground));
+
+      final SpannableStringBuilder title = new SpannableStringBuilder(item.name);
+      if (item.matchStart >= 0 && item.matchLength > 0 && item.matchStart + item.matchLength <= title.length())
+      {
+        title.setSpan(new StyleSpan(Typeface.BOLD), item.matchStart, item.matchStart + item.matchLength,
+                      Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      }
+      mName.setText(title);
+      UiUtils.hide(mOpen);
+
+      final String label = TextUtils.isEmpty(item.categoryName)
+                               ? context.getString(R.string.search_favorite_label)
+                               : context.getString(R.string.search_favorite_label_with_category, item.categoryName);
+      UiUtils.setTextAndShow(mDescription, label);
+      UiUtils.setTextAndHideIfEmpty(mRegion, item.address);
+      UiUtils.setTextAndHideIfEmpty(mDistance, item.distance);
+    }
+  }
+
   SearchAdapter(SearchFragment fragment)
   {
     mSearchFragment = fragment;
@@ -210,6 +325,8 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
 
     return switch (viewType)
     {
+      case VIEW_TYPE_FAVORITE ->
+        new FavoriteViewHolder(inflater.inflate(R.layout.item_search_result, parent, false));
       case SearchResult.TYPE_SUGGEST, SearchResult.TYPE_PURE_SUGGEST ->
         new SuggestViewHolder(inflater.inflate(R.layout.item_search_suggest, parent, false));
       case SearchResult.TYPE_RESULT ->
@@ -221,13 +338,25 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   @Override
   public void onBindViewHolder(@NonNull SearchDataViewHolder holder, int position)
   {
-    holder.bind(mResults[position], position);
+    final int favCount = mFavorites.size();
+    if (position < favCount)
+    {
+      ((FavoriteViewHolder) holder).bindFavorite(mFavorites.get(position));
+      return;
+    }
+
+    final int resultIndex = position - favCount;
+    holder.bind(mResults[resultIndex], resultIndex);
   }
 
   @Override
   public int getItemViewType(int position)
   {
-    return mResults[position].type;
+    final int favCount = mFavorites.size();
+    if (position < favCount)
+      return VIEW_TYPE_FAVORITE;
+
+    return mResults[position - favCount].type;
   }
 
   @Override
@@ -239,17 +368,24 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   @Override
   public int getItemCount()
   {
-    int res = 0;
-    if (mResults == null)
-      return res;
-
-    res += mResults.length;
+    int res = mFavorites.size();
+    if (mResults != null)
+      res += mResults.length;
     return res;
   }
 
   public void clear()
   {
-    refreshData(null);
+    mFavorites.clear();
+    mResults = null;
+    notifyDataSetChanged();
+  }
+
+  void refreshFavorites(@NonNull List<FavoriteItem> favorites)
+  {
+    mFavorites.clear();
+    mFavorites.addAll(favorites);
+    notifyDataSetChanged();
   }
 
   void refreshData(@Nullable SearchResult[] results)

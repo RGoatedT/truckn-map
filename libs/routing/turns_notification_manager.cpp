@@ -459,8 +459,8 @@ void NotificationManager::SetLengthUnits(measurement_utils::Units units)
   m_settings.SetLengthUnits(units);
   if (m_timingProfile == 2)
   {
-    // Semi Loaded (>80k lb): 60s advance (up to 2 mi / 3 km), 15s final cue (60-400 m), 800 m chained turns.
-    m_secondTurnThresholdDistM = 800.0;
+    // Semi Loaded (>80k lb): 60s advance (up to 2 mi / 3 km), 15s final cue (60-400 m), 400 m chained turns.
+    m_secondTurnThresholdDistM = 400.0;
     m_settings.SetVehicleTiming(15 /* startBeforeSeconds */, 60 /* minStartBeforeMeters */,
                                 400 /* maxStartBeforeMeters */);
     if (units == measurement_utils::Units::Metric)
